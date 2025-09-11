@@ -5,5 +5,5 @@
  - Với mỗi branch, mn ghi tên/nickname của bản thân mình, miễn sao có nhận dạng + feature hoặc 1 core flow. Ex: khoa/feature/crud-account
 
 Có link google drive bao gồm 1 file excel chứa các chức năng, 1 file doc và 1 file erd. Sẽ cập nhật thêm, đừng ném bậy bạ vô nha 😄
-
+[[Link Text](Your Google Drive Link Here)](https://drive.google.com/drive/folders/1rmR5lXCDHt-loSd-51e6S3Vk03PQAYXK?usp=drive_link)
 Deadline tạm thời: Khi tới chương 4 của PRN232
