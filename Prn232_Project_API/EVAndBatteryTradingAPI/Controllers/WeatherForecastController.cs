@@ -1,3 +1,4 @@
+using DAL;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EVAndBatteryTradingAPI.Controllers
