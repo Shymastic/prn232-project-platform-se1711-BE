@@ -5,13 +5,13 @@ namespace DAL.Models;
 
 public partial class TransactionsLog
 {
-    public long TxnId { get; set; }
+    public int TxnId { get; set; }
 
-    public long? MemberId { get; set; }
+    public int? MemberId { get; set; }
 
-    public long? ListingId { get; set; }
+    public int? ListingId { get; set; }
 
-    public long? OrderId { get; set; }
+    public int? OrderId { get; set; }
 
     public string EventType { get; set; } = null!;
 
