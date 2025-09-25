@@ -5,13 +5,13 @@ namespace DAL.Models;
 
 public partial class Order
 {
-    public long OrderId { get; set; }
+    public int OrderId { get; set; }
 
-    public long ListingId { get; set; }
+    public int ListingId { get; set; }
 
-    public long BuyerId { get; set; }
+    public int BuyerId { get; set; }
 
-    public long SellerId { get; set; }
+    public int SellerId { get; set; }
 
     public decimal OrderAmount { get; set; }
 

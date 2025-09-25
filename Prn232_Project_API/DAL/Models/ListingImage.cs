@@ -5,9 +5,9 @@ namespace DAL.Models;
 
 public partial class ListingImage
 {
-    public long ImageId { get; set; }
+    public int ImageId { get; set; }
 
-    public long ListingId { get; set; }
+    public int ListingId { get; set; }
 
     public string Url { get; set; } = null!;
 

@@ -5,7 +5,7 @@ namespace DAL.Models;
 
 public partial class Member
 {
-    public long MemberId { get; set; }
+    public int MemberId { get; set; }
 
     public string? DisplayName { get; set; }
 

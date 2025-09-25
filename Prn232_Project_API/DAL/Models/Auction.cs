@@ -5,13 +5,21 @@ namespace DAL.Models;
 
 public partial class Auction
 {
-    public long AuctionId { get; set; }
+    public int AuctionId { get; set; }
 
-    public long ListingId { get; set; }
+    public int ListingId { get; set; }
+
+    public decimal BuyNowPrice { get; set; }
+
+    public decimal StartPrice { get; set; }
+
+    public DateTime AuctionStart { get; set; }
+
+    public DateTime AuctionEnd { get; set; }
 
     public decimal? CurrentPrice { get; set; }
 
-    public long? CurrentWinnerId { get; set; }
+    public int? CurrentWinnerId { get; set; }
 
     public string? Status { get; set; }
 

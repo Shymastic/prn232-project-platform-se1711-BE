@@ -5,11 +5,11 @@ namespace DAL.Models;
 
 public partial class Bid
 {
-    public long BidId { get; set; }
+    public int BidId { get; set; }
 
-    public long AuctionId { get; set; }
+    public int AuctionId { get; set; }
 
-    public long BidderId { get; set; }
+    public int BidderId { get; set; }
 
     public decimal Amount { get; set; }
 

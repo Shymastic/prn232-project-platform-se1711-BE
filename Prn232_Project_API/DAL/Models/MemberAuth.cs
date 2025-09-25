@@ -5,9 +5,9 @@ namespace DAL.Models;
 
 public partial class MemberAuth
 {
-    public long MemberAuthId { get; set; }
+    public int MemberAuthId { get; set; }
 
-    public long MemberId { get; set; }
+    public int MemberId { get; set; }
 
     public string AuthType { get; set; } = null!;
 

@@ -5,9 +5,9 @@ namespace DAL.Models;
 
 public partial class Contract
 {
-    public long ContractId { get; set; }
+    public int ContractId { get; set; }
 
-    public long OrderId { get; set; }
+    public int OrderId { get; set; }
 
     public string? ContractData { get; set; }
 

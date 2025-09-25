@@ -5,13 +5,13 @@ namespace DAL.Models;
 
 public partial class Review
 {
-    public long ReviewId { get; set; }
+    public int ReviewId { get; set; }
 
-    public long ReviewerId { get; set; }
+    public int ReviewerId { get; set; }
 
-    public long RevieweeId { get; set; }
+    public int RevieweeId { get; set; }
 
-    public long? OrderId { get; set; }
+    public int? OrderId { get; set; }
 
     public byte Rating { get; set; }
 
