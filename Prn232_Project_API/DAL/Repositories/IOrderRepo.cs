@@ -1,6 +1,6 @@
 ﻿namespace DAL.Repositories;
 
-public class IOrderRepo
+public interface IOrderRepo
 {
 
 }

@@ -1,6 +1,6 @@
 ﻿namespace DAL.Repositories;
 
-public class IListingRepo
+public interface IListingRepo
 {
 
 }

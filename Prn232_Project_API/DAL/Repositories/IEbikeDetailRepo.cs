@@ -1,6 +1,6 @@
 ﻿namespace DAL.Repositories;
 
-public class IEbikeDetailRepo
+public interface IEbikeDetailRepo
 {
 
 }

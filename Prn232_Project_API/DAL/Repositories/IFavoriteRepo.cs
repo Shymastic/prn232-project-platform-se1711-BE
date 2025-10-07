@@ -1,6 +1,6 @@
 ﻿namespace DAL.Repositories;
 
-public class IFavoriteRepo
+public interface IFavoriteRepo
 {
 
 }

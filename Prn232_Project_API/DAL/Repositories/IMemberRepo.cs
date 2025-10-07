@@ -1,6 +1,6 @@
 ﻿namespace DAL.Repositories;
 
-public class IMemberRepo
+public interface IMemberRepo
 {
 
 }

@@ -1,6 +1,6 @@
 ﻿namespace DAL.Repositories;
 
-public class IContractRepo
+public interface IContractRepo
 {
 
 }

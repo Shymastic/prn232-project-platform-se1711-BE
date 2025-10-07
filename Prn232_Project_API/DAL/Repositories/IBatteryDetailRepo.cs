@@ -1,6 +1,6 @@
 ﻿namespace DAL.Repositories;
 
-public class IBatteryDetailRepo
+public interface IBatteryDetailRepo
 {
 
 }
