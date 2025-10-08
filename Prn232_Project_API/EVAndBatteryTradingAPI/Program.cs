@@ -1,26 +1,40 @@
-using DAL;
+﻿using DAL;
+using DAL.Interfaces;
+using DAL.Repositories;
+using BLL.Interfaces;
+using BLL.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Add DbContext
 builder.Services.AddDbContext<VehicleBatteryMarketDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Configure CORS for frontend connectivity
+// Register Generic Repository
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
+// Register Specific Repositories
+builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+
+// Register Services
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
+builder.Services.AddScoped<IJwtService, JwtService>();
+
+// Configure CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
         policy.WithOrigins(
-            "http://localhost:3000",  // React default
-            "https://yourdomain.com"  // Production domain
+            "http://localhost:3000",
+            "http://localhost:5173",  // Vite default port
+            "https://yourdomain.com"
         )
         .AllowAnyMethod()
         .AllowAnyHeader()
@@ -28,9 +42,9 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Configure Authentication
-var jwtSettings = builder.Configuration.GetSection("JWT");
-var secretKey = jwtSettings["Key"] ?? throw new InvalidOperationException("JWT SecretKey not configured");
+// Configure JWT Authentication
+var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+var secretKey = jwtSettings["SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey not configured");
 
 builder.Services.AddAuthentication(options =>
 {
@@ -48,51 +62,26 @@ builder.Services.AddAuthentication(options =>
         ValidIssuer = jwtSettings["Issuer"],
         ValidAudience = jwtSettings["Audience"],
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
-        ClockSkew = TimeSpan.Zero,
-        
-
+        ClockSkew = TimeSpan.Zero
     };
 
-    // Support JWT from cookies as well
-/*    options.Events = new JwtBearerEvents
+    // Support JWT from headers
+    options.Events = new JwtBearerEvents
     {
         OnMessageReceived = context =>
         {
-            var token = context.Request.Cookies["AuthToken"];
-            if (!string.IsNullOrEmpty(token))
+            // Support token from query string (useful for SignalR, etc.)
+            var accessToken = context.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                context.Token = token;
+                context.Token = accessToken;
             }
             return Task.CompletedTask;
         }
-    };*/
-})
-.AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
-{
-    options.Cookie.Name = "AuthCookie";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Strict;
-    options.ExpireTimeSpan = TimeSpan.FromDays(7);
-    options.SlidingExpiration = true;
-})
-.AddGoogle(GoogleDefaults.AuthenticationScheme, options =>
-{
-    options.ClientId = builder.Configuration["Authentication:Google:ClientId"] ?? "";
-    options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"] ?? "";
-    options.CallbackPath = "/signin-google";
-    options.SaveTokens = true;
+    };
 });
 
 builder.Services.AddAuthorization();
-
-// Configure Cookie Policy
-builder.Services.Configure<CookiePolicyOptions>(options =>
-{
-    options.CheckConsentNeeded = context => true;
-    options.MinimumSameSitePolicy = SameSiteMode.None;
-    options.Secure = CookieSecurePolicy.Always;
-});
 
 // Add Controllers with JSON options
 builder.Services.AddControllers()
@@ -100,6 +89,7 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
     });
 
 // Configure Swagger/OpenAPI
@@ -110,11 +100,11 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "Vehicle Battery Market API",
         Version = "v1",
-        Description = "API for Vehicle Battery Market Management System",
+        Description = "API for Vehicle Battery Market Management System - Second-hand EV & Battery Trading Platform",
         Contact = new OpenApiContact
         {
-            Name = "Your Name",
-            Email = "your.email@example.com"
+            Name = "Development Team",
+            Email = "dev@vehiclebatterymarket.com"
         }
     });
 
@@ -122,11 +112,11 @@ builder.Services.AddSwaggerGen(options =>
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Enter 'Bearer' [space] and then your valid token.\n\nExample: \"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\""
+        Description = "Chỉ cần paste JWT token vào ô bên dưới (KHÔNG cần thêm 'Bearer' ở đầu)\n\n" 
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -145,7 +135,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// Add HTTP Context Accessor for accessing HttpContext in services
+// Add HTTP Context Accessor
 builder.Services.AddHttpContextAccessor();
 
 // Add Response Compression
@@ -159,15 +149,22 @@ builder.Services.AddResponseCaching();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Vehicle Battery Market API V1");
-        c.RoutePrefix = "swagger";
+        c.RoutePrefix = "swagger"; // Swagger ở /swagger
+        c.DocumentTitle = "Vehicle Battery Market API Documentation";
+        c.DefaultModelsExpandDepth(-1); // Ẩn schemas section
+        c.DisplayRequestDuration(); // Hiển thị thời gian request
     });
+
+    // Redirect root to Swagger in Development
+    app.MapGet("/", () => Results.Redirect("/swagger"))
+        .ExcludeFromDescription();
 }
 else
 {
@@ -187,9 +184,6 @@ app.UseResponseCompression();
 // Enable response caching
 app.UseResponseCaching();
 
-// Cookie Policy
-app.UseCookiePolicy();
-
 // Authentication & Authorization - order matters!
 app.UseAuthentication();
 app.UseAuthorization();
@@ -198,8 +192,30 @@ app.UseAuthorization();
 app.MapControllers();
 
 // Health check endpoint
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }))
-    .WithName("HealthCheck")
-    .WithOpenApi();
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "healthy",
+    timestamp = DateTime.UtcNow,
+    service = "Vehicle Battery Market API"
+}))
+.WithName("HealthCheck")
+.WithOpenApi()
+.WithTags("Health");
+
+// API Info endpoint
+app.MapGet("/api/info", () => Results.Ok(new
+{
+    name = "Vehicle Battery Market API",
+    version = "v1.0",
+    description = "Second-hand EV & Battery Trading Platform",
+    timestamp = DateTime.UtcNow
+}))
+.WithName("APIInfo")
+.WithOpenApi()
+.WithTags("Info");
+
+// Redirect root to Swagger
+app.MapGet("/", () => Results.Redirect("/swagger"))
+    .ExcludeFromDescription();
 
 app.Run();

@@ -35,34 +35,30 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         return await _dbSet.FirstOrDefaultAsync(expression);
     }
 
+    // Chỉ Add vào DbSet, KHÔNG SaveChanges
     public async Task AddAsync(T entity)
     {
         await _dbSet.AddAsync(entity);
-        await _context.SaveChangesAsync();
     }
 
     public async Task AddRangeAsync(IEnumerable<T> entities)
     {
         await _dbSet.AddRangeAsync(entities);
-        await _context.SaveChangesAsync();
     }
 
     public void Update(T entity)
     {
         _dbSet.Update(entity);
-        _context.SaveChanges();
     }
 
     public void Remove(T entity)
     {
         _dbSet.Remove(entity);
-        _context.SaveChanges();
     }
 
     public void RemoveRange(IEnumerable<T> entities)
     {
         _dbSet.RemoveRange(entities);
-        _context.SaveChanges();
     }
 
     public async Task<bool> ExistsAsync(Expression<Func<T, bool>> expression)
@@ -100,5 +96,11 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
     public async Task<IEnumerable<T>> IncludeAsync(Expression<Func<T, object>> include)
     {
         return await _dbSet.Include(include).ToListAsync();
+    }
+
+    // ⭐ QUAN TRỌNG: Thêm method SaveChangesAsync
+    public async Task<int> SaveChangesAsync()
+    {
+        return await _context.SaveChangesAsync();
     }
 }

@@ -1,25 +1,49 @@
-﻿using BLL.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿
+using BLL.DTO;
+using BLL.Interfaces;
+using DAL.Interfaces;
+using DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using System.Threading.Tasks;
 
-namespace BLL.Services
+namespace BLL.Services;
+
+public class PasswordHasher : IPasswordHasher
 {
-    public class PasswordHasher : IPasswordHasher
+    private const int SaltSize = 16;
+    private const int HashSize = 32;
+    private const int Iterations = 100000;
+
+    public string HashPassword(string password)
     {
-        private const int SaltSize = 16;
-        private const int HashSize = 32;
-        private const int Iterations = 100000;
+        byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
+        byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
+            Encoding.UTF8.GetBytes(password),
+            salt,
+            Iterations,
+            HashAlgorithmName.SHA256,
+            HashSize
+        );
 
-        public string HashPassword(string password)
+        byte[] hashBytes = new byte[SaltSize + HashSize];
+        Array.Copy(salt, 0, hashBytes, 0, SaltSize);
+        Array.Copy(hash, 0, hashBytes, SaltSize, HashSize);
+
+        return Convert.ToBase64String(hashBytes);
+    }
+
+    public bool VerifyPassword(string password, string hashedPassword)
+    {
+        try
         {
-            // Generate salt
-            byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
+            byte[] hashBytes = Convert.FromBase64String(hashedPassword);
+            byte[] salt = new byte[SaltSize];
+            Array.Copy(hashBytes, 0, salt, 0, SaltSize);
 
-            // Hash password with salt
             byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
                 Encoding.UTF8.GetBytes(password),
                 salt,
@@ -28,48 +52,20 @@ namespace BLL.Services
                 HashSize
             );
 
-            // Combine salt and hash
-            byte[] hashBytes = new byte[SaltSize + HashSize];
-            Array.Copy(salt, 0, hashBytes, 0, SaltSize);
-            Array.Copy(hash, 0, hashBytes, SaltSize, HashSize);
+            for (int i = 0; i < HashSize; i++)
+            {
+                if (hashBytes[i + SaltSize] != hash[i])
+                    return false;
+            }
 
-            // Convert to base64
-            return Convert.ToBase64String(hashBytes);
+            return true;
         }
-
-        public bool VerifyPassword(string password, string hashedPassword)
+        catch
         {
-            try
-            {
-                // Convert from base64
-                byte[] hashBytes = Convert.FromBase64String(hashedPassword);
-
-                // Extract salt
-                byte[] salt = new byte[SaltSize];
-                Array.Copy(hashBytes, 0, salt, 0, SaltSize);
-
-                // Hash the input password with the same salt
-                byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
-                    Encoding.UTF8.GetBytes(password),
-                    salt,
-                    Iterations,
-                    HashAlgorithmName.SHA256,
-                    HashSize
-                );
-
-                // Compare hashes
-                for (int i = 0; i < HashSize; i++)
-                {
-                    if (hashBytes[i + SaltSize] != hash[i])
-                        return false;
-                }
-
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+            return false;
         }
     }
 }
+
+
+
