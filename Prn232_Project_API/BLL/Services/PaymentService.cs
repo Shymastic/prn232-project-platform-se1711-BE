@@ -1,4 +1,5 @@
-﻿using DAL.Models;
+﻿using DAL.Interfaces;
+using DAL.Models;
 using DAL.Repositories;
 using System;
 using System.Collections.Generic;
@@ -10,8 +11,8 @@ namespace BLL.Services
 {
     public class PaymentService
     {
-        private readonly IPaymentRepo _paymentRepo;
-        public PaymentService(IPaymentRepo paymentRepo)
+        private readonly IPaymentRepository _paymentRepo;
+        public PaymentService(IPaymentRepository paymentRepo)
         {
             _paymentRepo = paymentRepo;
         }
