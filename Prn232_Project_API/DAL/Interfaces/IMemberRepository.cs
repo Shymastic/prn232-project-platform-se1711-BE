@@ -1,21 +1,17 @@
 ﻿using DAL.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace DAL.Interfaces
+namespace DAL.Interfaces;
+
+
+public interface IMemberRepository : IGenericRepository<Member>
 {
-    public interface IMemberRepository
-    {
-        Task<Member?> GetByEmailAsync(string email);
-        Task<Member?> GetByIdAsync(int memberId);
-        Task<bool> EmailExistsAsync(string email);
-        Task<bool> PhoneExistsAsync(string phone);
-        Task<Member> CreateAsync(Member member);
-        Task<MemberAuth> CreateAuthAsync(MemberAuth memberAuth);
-        Task<MemberProfile> CreateProfileAsync(MemberProfile memberProfile);
-        Task SaveChangesAsync();
-    }
+    // Các method đặc thù cho Member (không có trong Generic)
+    Task<Member?> GetByEmailAsync(string email);
+    Task<bool> EmailExistsAsync(string email);
+    Task<bool> PhoneExistsAsync(string phone);
+
+    // Method xử lý Auth và Profile
+    Task<MemberAuth> CreateAuthAsync(MemberAuth memberAuth);
+    Task<MemberProfile> CreateProfileAsync(MemberProfile memberProfile);
+
 }
