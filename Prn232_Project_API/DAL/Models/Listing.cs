@@ -26,6 +26,7 @@ public partial class Listing
     public DateTime? CreatedAt { get; set; }
 
     public virtual Auction? Auction { get; set; }
+    public virtual Category? Category { get; set; } 
 
     public virtual BatteryDetail? BatteryDetail { get; set; }
 

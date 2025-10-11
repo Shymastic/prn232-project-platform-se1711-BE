@@ -16,6 +16,7 @@ public class ListingRepository : GenericRepository<Listing>, IListingRepository
         var q = _context.Listings
             .AsNoTracking()
             .Include(x => x.Member)
+            .Include(x=> x.Category)
             .Include(x => x.ListingImages)
             .Include(x => x.BatteryDetail)
             .Include(x => x.EbikeDetail)
@@ -72,6 +73,7 @@ public class ListingRepository : GenericRepository<Listing>, IListingRepository
         return await _context.Listings
             .Include(x => x.Member)
             .Include(x => x.ListingImages)
+            .Include(x => x.Category)
             .Include(x => x.BatteryDetail)
             .Include(x => x.EbikeDetail)
             .FirstOrDefaultAsync(x => x.ListingId == id);

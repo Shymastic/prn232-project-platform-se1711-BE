@@ -27,10 +27,8 @@ public class ListingService : IListingService
             Math.Max(1, req.Page), Math.Clamp(req.PageSize, 1, 200));
 
         // join Categories để lấy tên (Listing không có nav Category)
-        var categoryDict = await _db.Categories.AsNoTracking()
-            .ToDictionaryAsync(c => c.CategoryId, c => c.Name);
 
-        var dtos = items.Select(e => ToDto(e, categoryDict)).ToList();
+        var dtos = items.Select(e => ToDto(e)).ToList();
 
         return new PagedResult<ListingDto>
         {
@@ -46,10 +44,7 @@ public class ListingService : IListingService
         var entity = await _repo.GetWithDetailsAsync(id);
         if (entity == null) return null;
 
-        var cates = await _db.Categories.AsNoTracking()
-            .ToDictionaryAsync(c => c.CategoryId, c => c.Name);
-
-        return ToDto(entity, cates);
+        return ToDto(entity);
     }
 
     public async Task<int> CreateAsync(int memberId, ListingCreateRequest req)
@@ -169,7 +164,7 @@ public class ListingService : IListingService
         return true;
     }
 
-    private static ListingDto ToDto(Listing e, IDictionary<int, string> categories)
+    private static ListingDto ToDto(Listing e)
     {
         string? primary = e.ListingImages.FirstOrDefault(i => i.IsPrimary == true)?.Url
                         ?? e.ListingImages.FirstOrDefault()?.Url;
@@ -179,7 +174,7 @@ public class ListingService : IListingService
             ListingId = e.ListingId,
             MemberId = e.MemberId,
             CategoryId = e.CategoryId,
-            CategoryName = categories.TryGetValue(e.CategoryId, out var n) ? n : null,
+            CategoryName = e.Category?.Name,
             Title = e.Title,
             Description = e.Description,
             Year = e.Year,

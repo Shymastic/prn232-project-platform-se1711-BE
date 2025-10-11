@@ -31,7 +31,7 @@ namespace EVAndBatteryTradingAPI.Controllers
 
                 var items = request.Items.Select(item => new ItemData(
                     item.Name,
-                    item.Quantity,
+                    1,
                     item.Price
                 )).ToList();
 
@@ -269,7 +269,6 @@ namespace EVAndBatteryTradingAPI.Controllers
     public class PaymentItem
     {
         public string Name { get; set; }
-        public int Quantity { get; set; }
         public int Price { get; set; }
     }
 
