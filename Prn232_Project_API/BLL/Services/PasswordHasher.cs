@@ -1,12 +1,5 @@
-﻿
-using BLL.DTO;
+﻿// BLL/Services/PasswordHasher.cs
 using BLL.Interfaces;
-using DAL.Interfaces;
-using DAL.Models;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -66,6 +59,3 @@ public class PasswordHasher : IPasswordHasher
         }
     }
 }
-
-
-

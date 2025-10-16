@@ -9,7 +9,7 @@ namespace BLL.Interfaces
 {
     public interface IJwtService
     {
-        string GenerateToken(int memberId, string email, string displayName);
+        string GenerateToken(int memberId, string email, string displayName, string role = "User");
         ClaimsPrincipal? ValidateToken(string token);
     }
 }

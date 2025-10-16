@@ -5,7 +5,6 @@ using DAL.Interfaces;
 using DAL.Models;
 using DAL.Repositories;
 using Microsoft.EntityFrameworkCore;
-using static BLL.DTO.AdminDTOs;
 
 namespace BLL.Services;
 
@@ -61,6 +60,7 @@ public class AdminService : IAdminService
                 DisplayName = m.DisplayName,
                 Email = m.Email,
                 Phone = m.Phone,
+                Role = m.Role, // ← NEW: Include Role
                 IsActive = m.IsActive,
                 CreatedAt = m.CreatedAt,
                 UpdatedAt = m.UpdatedAt,
@@ -125,6 +125,15 @@ public class AdminService : IAdminService
 
         if (!string.IsNullOrWhiteSpace(request.Phone))
             member.Phone = request.Phone.Trim();
+
+        // ← NEW: Update Role (Admin có thể thay đổi)
+        if (!string.IsNullOrWhiteSpace(request.Role))
+        {
+            if (request.Role == "User" || request.Role == "Admin")
+            {
+                member.Role = request.Role;
+            }
+        }
 
         member.UpdatedAt = DateTime.UtcNow;
         _memberRepository.Update(member);

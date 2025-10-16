@@ -2,13 +2,12 @@
 using BLL.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using static BLL.DTO.AdminDTOs;
 
 namespace EVAndBatteryTradingAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize] // Tất cả endpoint đều yêu cầu authentication
+[Authorize(Roles = "Admin")] // ← CHỈ Admin mới truy cập được
 [Produces("application/json")]
 public class AdminController : ControllerBase
 {
