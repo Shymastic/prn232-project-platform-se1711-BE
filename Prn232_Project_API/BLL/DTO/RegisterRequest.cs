@@ -23,4 +23,7 @@ public class RegisterRequest
     public string? FullName { get; set; }
     public string? Address { get; set; }
     public DateOnly? DateOfBirth { get; set; }
+
+    // ← NEW: Chọn Role khi đăng ký (default: User)
+    public string Role { get; set; } = "User";
 }

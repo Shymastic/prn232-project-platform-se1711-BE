@@ -226,6 +226,8 @@ public partial class VehicleBatteryMarketDbContext : DbContext
                 .HasConstraintName("FK__ListingIm__Listi__4D94879B");
         });
 
+        // Thêm vào VehicleBatteryMarketDbContext.cs trong method OnModelCreating
+
         modelBuilder.Entity<Member>(entity =>
         {
             entity.HasKey(e => e.MemberId).HasName("PK__Members__0CF04B18D8AC7003");
@@ -244,6 +246,12 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Phone).HasMaxLength(50);
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysutcdatetime())");
+
+            // ← NEW: Role configuration
+            entity.Property(e => e.Role)
+                .HasMaxLength(50)
+                .HasDefaultValue("User")
+                .IsRequired();
         });
 
         modelBuilder.Entity<MemberAuth>(entity =>

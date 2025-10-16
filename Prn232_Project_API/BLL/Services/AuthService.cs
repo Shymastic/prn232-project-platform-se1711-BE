@@ -47,12 +47,19 @@ public class AuthService : IAuthService
                 };
             }
 
+            // Validate role
+            if (request.Role != "User" && request.Role != "Admin")
+            {
+                request.Role = "User"; // Default to User if invalid
+            }
+
             // Tạo Member
             var member = new Member
             {
                 Email = request.Email.ToLower().Trim(),
                 DisplayName = request.DisplayName.Trim(),
                 Phone = request.Phone?.Trim(),
+                Role = request.Role, // ← Lưu role từ request
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
                 IsActive = true
@@ -60,12 +67,12 @@ public class AuthService : IAuthService
 
             // ✅ Sử dụng AddAsync từ GenericRepository
             await _memberRepository.AddAsync(member);
-            await _memberRepository.SaveChangesAsync(); 
+            await _memberRepository.SaveChangesAsync(); // Save để có MemberId
 
             // Tạo MemberAuth với password hash
             var memberAuth = new MemberAuth
             {
-                MemberId = member.MemberId, 
+                MemberId = member.MemberId, // Đã có sau khi SaveChanges
                 AuthType = "local",
                 PasswordHash = _passwordHasher.HashPassword(request.Password),
                 CreatedAt = DateTime.UtcNow
@@ -91,7 +98,8 @@ public class AuthService : IAuthService
             var token = _jwtService.GenerateToken(
                 member.MemberId,
                 member.Email!,
-                member.DisplayName!
+                member.DisplayName!,
+                member.Role // ← Pass role to JWT
             );
 
             return new AuthResponse
@@ -173,7 +181,8 @@ public class AuthService : IAuthService
             var token = _jwtService.GenerateToken(
                 member.MemberId,
                 member.Email!,
-                member.DisplayName!
+                member.DisplayName!,
+                member.Role  // ← THÊM DÒNG NÀY NẾU CHƯA CÓ
             );
 
             return new AuthResponse

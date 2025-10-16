@@ -25,7 +25,7 @@ public class JwtService : IJwtService
         _expiryMinutes = int.Parse(_configuration["JwtSettings:ExpiryInMinutes"] ?? "60");
     }
 
-    public string GenerateToken(int memberId, string email, string displayName)
+    public string GenerateToken(int memberId, string email, string displayName, string role = "User")
     {
         var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
@@ -37,7 +37,8 @@ public class JwtService : IJwtService
             new Claim(JwtRegisteredClaimNames.Name, displayName),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
-            new Claim("MemberId", memberId.ToString())
+            new Claim("MemberId", memberId.ToString()),
+            new Claim(ClaimTypes.Role, role) // ← NEW: Add role claim
         };
 
         var token = new JwtSecurityToken(
@@ -79,4 +80,3 @@ public class JwtService : IJwtService
         }
     }
 }
-

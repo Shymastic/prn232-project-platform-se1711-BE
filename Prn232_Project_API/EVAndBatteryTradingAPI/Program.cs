@@ -20,11 +20,14 @@ builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepositor
 
 // Register Specific Repositories
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+builder.Services.AddScoped<IListingRepository, ListingRepository>();
 
 // Register Services
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAdminService, AdminService>();  // ← Admin Service
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IListingService, ListingService>();
 
 // Configure CORS
 builder.Services.AddCors(options =>
@@ -116,7 +119,8 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Chỉ cần paste JWT token vào ô bên dưới (KHÔNG cần thêm 'Bearer' ở đầu)\n\n" 
+        Description = "Chỉ cần paste JWT token vào ô bên dưới (KHÔNG cần thêm 'Bearer' ở đầu)\n\n" +
+                      "Ví dụ: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -162,7 +166,7 @@ if (app.Environment.IsDevelopment())
         c.DisplayRequestDuration(); // Hiển thị thời gian request
     });
 
-    // Redirect root to Swagger in Development
+    // Redirect root to Swagger in Development (chỉ map 1 lần)
     app.MapGet("/", () => Results.Redirect("/swagger"))
         .ExcludeFromDescription();
 }
@@ -208,14 +212,17 @@ app.MapGet("/api/info", () => Results.Ok(new
     name = "Vehicle Battery Market API",
     version = "v1.0",
     description = "Second-hand EV & Battery Trading Platform",
-    timestamp = DateTime.UtcNow
+    timestamp = DateTime.UtcNow,
+    endpoints = new
+    {
+        auth = "/api/auth",
+        admin = "/api/admin",
+        listing = "/api/listing",
+        swagger = "/swagger"
+    }
 }))
 .WithName("APIInfo")
 .WithOpenApi()
 .WithTags("Info");
-
-// Redirect root to Swagger
-app.MapGet("/", () => Results.Redirect("/swagger"))
-    .ExcludeFromDescription();
 
 app.Run();

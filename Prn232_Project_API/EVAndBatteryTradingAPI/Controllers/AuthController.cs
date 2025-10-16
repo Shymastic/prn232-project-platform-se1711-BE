@@ -8,6 +8,7 @@ namespace EVAndBatteryTradingAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Produces("application/json")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -17,10 +18,10 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
-
+    /// <summary>
+    /// Đăng ký tài khoản mới
+    /// </summary>
     [HttpPost("register")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         if (!ModelState.IsValid)
@@ -42,9 +43,10 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>
+    /// Đăng nhập
+    /// </summary>
     [HttpPost("login")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         if (!ModelState.IsValid)
@@ -66,11 +68,11 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-
+    /// <summary>
+    /// Lấy thông tin member hiện tại (yêu cầu JWT token)
+    /// </summary>
     [HttpGet("me")]
     [Authorize]
-    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public IActionResult GetCurrentMember()
     {
         var memberId = User.FindFirst("MemberId")?.Value;
@@ -91,9 +93,10 @@ public class AuthController : ControllerBase
         });
     }
 
-
+    /// <summary>
+    /// Test endpoint - Không yêu cầu authentication
+    /// </summary>
     [HttpGet("test")]
-    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult Test()
     {
         return Ok(new
