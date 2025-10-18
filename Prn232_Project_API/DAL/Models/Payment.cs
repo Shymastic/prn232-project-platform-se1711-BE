@@ -5,7 +5,7 @@ namespace DAL.Models;
 
 public partial class Payment
 {
-    public long PaymentId { get; set; }
+    public int PaymentId { get; set; }
 
     public int OrderId { get; set; }
 
@@ -20,4 +20,6 @@ public partial class Payment
     public DateTime? CreatedAt { get; set; }
 
     public virtual Order Order { get; set; } = null!;
+
+    public virtual ICollection<PayOSPayment> PayOspayments { get; set; } = new List<PayOSPayment>();
 }

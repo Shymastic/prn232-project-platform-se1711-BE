@@ -1,4 +1,4 @@
-﻿using API.Services;
+﻿using BLL.Services;
 using DAL.Models;
 using System;
 using System.Collections.Generic;
@@ -6,17 +6,16 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Net.payOS.Types;
+using BLL.DTO;
 
 namespace BLL.Interfaces
 {
-        public interface IPaymentService
-        {
-            Task<Payment> CreatePaymentAsync(CreatePaymentDto dto, string userId);
-            Task<Payment?> GetPaymentByOrderCodeAsync(int orderCode);
-            Task<List<Payment>> GetUserPaymentsAsync(string userId);
-            Task UpdatePaymentStatusAsync(int orderCode, string status, WebhookData? webhookData = null);
-            Task<bool> ProcessSuccessfulPaymentAsync(WebhookData webhookData);
-            Task<bool> ProcessFailedPaymentAsync(WebhookData webhookData);
-            Task<bool> ProcessCancelledPaymentAsync(WebhookData webhookData);
-        }
+    public interface IPaymentService
+    {
+        Task CreatePayment(Payment payment);
+        Task<PaymentResponse?> GetPaymentById(int paymentId);
+        Task<List<PaymentResponse>?> GetPaymentsByOrderId(int orderId);
+        Task UpdatePayment(Payment payment);
+        Task DeletePayment(int paymentId);
+    }
 }

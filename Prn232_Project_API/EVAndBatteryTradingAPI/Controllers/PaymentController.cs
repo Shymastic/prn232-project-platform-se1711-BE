@@ -1,279 +1,268 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using BLL.DTO;
+using BLL.Interfaces;
+using DAL.Interfaces;
+using DAL.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Net.payOS;
-using Net.payOS.Types;
 
 namespace EVAndBatteryTradingAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/payments")]
     [ApiController]
     [Authorize]
     public class PaymentController : ControllerBase
     {
-        private readonly PayOS _payOS;
-        private readonly IConfiguration _configuration;
+        private readonly IPaymentRepository _paymentRepository;
         private readonly ILogger<PaymentController> _logger;
 
-        public PaymentController(PayOS payOS, IConfiguration configuration, ILogger<PaymentController> logger)
+        public PaymentController(IPaymentRepository paymentRepository, ILogger<PaymentController> logger)
         {
-            _payOS = payOS;
-            _configuration = configuration;
+            _paymentRepository = paymentRepository;
             _logger = logger;
         }
 
-        [HttpPost("create-payment-link")]
-        public async Task<IActionResult> CreatePaymentLink([FromBody] CreatePaymentRequest request)
+        [HttpPost]
+        public async Task<IActionResult> CreatePayment([FromBody] CreatePaymentRequest request)
         {
             try
             {
-                // Generate unique order code (timestamp-based)
-                int orderCode = int.Parse(DateTimeOffset.Now.ToString("ffffff"));
-
-                var items = request.Items.Select(item => new ItemData(
-                    item.Name,
-                    1,
-                    item.Price
-                )).ToList();
-
-                var paymentData = new PaymentData(
-                    orderCode: orderCode,
-                    amount: request.TotalAmount,
-                    description: request.Description ?? $"Payment for order {orderCode}",
-                    items: items,
-                    cancelUrl: $"{_configuration["PayOS:CancelUrl"]}?orderCode={orderCode}",
-                    returnUrl: $"{_configuration["PayOS:ReturnUrl"]}?orderCode={orderCode}"
-                );
-
-                // Create payment link
-                CreatePaymentResult createPayment = await _payOS.createPaymentLink(paymentData);
-
-                // TODO: Save payment information to database
-                // SavePaymentToDatabase(orderCode, request, createPayment);
-
-                return Ok(new
+                if (request == null || request.OrderId <= 0 || request.Amount <= 0)
                 {
-                    success = true,
-                    orderCode = orderCode,
-                    checkoutUrl = createPayment.checkoutUrl,
-                    paymentLinkId = createPayment.paymentLinkId,
-                    qrCode = createPayment.qrCode,
-                    message = "Payment link created successfully"
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating payment link");
-                return BadRequest(new
-                {
-                    success = false,
-                    message = "Failed to create payment link",
-                    error = ex.Message
-                });
-            }
-        }
-
-        [HttpGet("payment-info/{orderCode}")]
-        public async Task<IActionResult> GetPaymentInfo(int orderCode)
-        {
-            try
-            {
-                PaymentLinkInformation paymentInfo = await _payOS.getPaymentLinkInformation(orderCode);
-
-                return Ok(new
-                {
-                    success = true,
-                    orderCode = paymentInfo.orderCode,
-                    amount = paymentInfo.amount,
-                    amountPaid = paymentInfo.amountPaid,
-                    amountRemaining = paymentInfo.amountRemaining,
-                    status = paymentInfo.status,
-                    transactions = paymentInfo.transactions,
-                    createdAt = paymentInfo.createdAt,
-                    canceledAt = paymentInfo.canceledAt
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting payment info for order {OrderCode}", orderCode);
-                return NotFound(new
-                {
-                    success = false,
-                    message = "Payment information not found",
-                    error = ex.Message
-                });
-            }
-        }
-
-        [HttpPost("cancel-payment/{orderCode}")]
-        public async Task<IActionResult> CancelPayment(int orderCode, [FromBody] CancelPaymentRequest request)
-        {
-            try
-            {
-                PaymentLinkInformation cancelledPayment = await _payOS.cancelPaymentLink(
-                    orderCode,
-                    request.CancellationReason
-                );
-
-                // TODO: Update payment status in database
-                // UpdatePaymentStatusInDatabase(orderCode, "CANCELLED");
-
-                return Ok(new
-                {
-                    success = true,
-                    message = "Payment cancelled successfully",
-                    orderCode = cancelledPayment.orderCode,
-                    status = cancelledPayment.status
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error cancelling payment for order {OrderCode}", orderCode);
-                return BadRequest(new
-                {
-                    success = false,
-                    message = "Failed to cancel payment",
-                    error = ex.Message
-                });
-            }
-        }
-
-        [HttpPost("webhook")]
-        [AllowAnonymous]
-        public async Task<IActionResult> PayOSWebhook([FromBody] WebhookType webhookData)
-        {
-            try
-            {
-                // Verify webhook signature
-                WebhookData verifiedData = _payOS.verifyPaymentWebhookData(webhookData);
-
-                _logger.LogInformation("Webhook received for order {OrderCode} with status {Status}",
-                    verifiedData.orderCode, verifiedData.code);
-
-                // Handle different webhook codes
-                switch (verifiedData.code)
-                {
-                    case "00": // Payment successful
-                        await HandleSuccessfulPayment(verifiedData);
-                        break;
-                    case "01": // Payment failed
-                        await HandleFailedPayment(verifiedData);
-                        break;
-                    case "02": // Payment cancelled
-                        await HandleCancelledPayment(verifiedData);
-                        break;
-                    default:
-                        _logger.LogWarning("Unknown webhook code: {Code}", verifiedData.code);
-                        break;
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "Invalid order ID or amount"
+                    });
                 }
 
-                return Ok(new { success = true, message = "Webhook processed successfully" });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error processing webhook");
-                return BadRequest(new { success = false, error = ex.Message });
-            }
-        }
+                var payment = new Payment
+                {
+                    OrderId = request.OrderId,
+                    Amount = request.Amount,
+                    Provider = request.Provider ?? "Cash",
+                    Status = "Pending",
+                    CreatedAt = DateTime.UtcNow
+                };
 
-        [HttpPost("confirm-webhook")]
-        [AllowAnonymous]
-        public IActionResult ConfirmWebhook([FromBody] string webhookUrl)
-        {
-            try
-            {
-                _payOS.confirmWebhook(webhookUrl);
-                return Ok(new { success = true, message = "Webhook confirmed successfully" });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error confirming webhook");
-                return BadRequest(new { success = false, error = ex.Message });
-            }
-        }
-
-        [HttpGet("my-payments")]
-        public async Task<IActionResult> GetMyPayments()
-        {
-            try
-            {
-                // TODO: Get user ID from claims
-                var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-                // TODO: Retrieve payments from database for this user
-                // var payments = await GetUserPaymentsFromDatabase(userId);
+                await _paymentRepository.CreatePayment(payment);
 
                 return Ok(new
                 {
                     success = true,
-                    // payments = payments,
-                    message = "Payment history retrieved successfully"
+                    data = new PaymentResponse
+                    {
+                        PaymentId = payment.PaymentId,
+                        OrderId = payment.OrderId,
+                        Amount = payment.Amount,
+                        Provider = payment.Provider,
+                        Status = payment.Status,
+                        CreatedAt = payment.CreatedAt
+                    },
+                    message = "Payment created successfully"
                 });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving payment history");
-                return BadRequest(new { success = false, error = ex.Message });
+                _logger.LogError(ex, "Error creating payment");
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Internal server error",
+                    error = ex.Message
+                });
             }
         }
 
-        private async Task HandleSuccessfulPayment(WebhookData data)
+        [HttpGet("{paymentId}")]
+        public async Task<IActionResult> GetPaymentById(int paymentId)
         {
-            _logger.LogInformation("Processing successful payment for order {OrderCode}", data.orderCode);
+            try
+            {
+                if (paymentId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "Invalid payment ID"
+                    });
+                }
 
-            // TODO: Implement your business logic here:
-            // 1. Update order status to "PAID"
-            // 2. Update payment record in database
-            // 3. Send confirmation email to customer
-            // 4. Trigger fulfillment process
-            // 5. Update inventory if applicable
+                var payment = await _paymentRepository.GetPaymentById(paymentId);
 
-            await Task.CompletedTask;
+                if (payment == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "Payment not found"
+                    });
+                }
+
+                return Ok(new
+                {
+                    success = true,
+                    data = payment,
+                    message = "Payment retrieved successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving payment {PaymentId}", paymentId);
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Error retrieving payment",
+                    error = ex.Message
+                });
+            }
         }
 
-        private async Task HandleFailedPayment(WebhookData data)
+        [HttpGet("order/{orderId}")]
+        public async Task<IActionResult> GetPaymentsByOrder(int orderId)
         {
-            _logger.LogWarning("Payment failed for order {OrderCode}", data.orderCode);
+            try
+            {
+                if (orderId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "Invalid order ID"
+                    });
+                }
 
-            // TODO: Implement your business logic here:
-            // 1. Update order status to "PAYMENT_FAILED"
-            // 2. Notify customer about failed payment
-            // 3. Provide retry option
+                var payments = await _paymentRepository.GetPaymentsByOrderId(orderId);
 
-            await Task.CompletedTask;
+                if (payments == null || payments.Count == 0)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "No payments found for this order"
+                    });
+                }
+
+                return Ok(new
+                {
+                    success = true,
+                    data = payments,
+                    count = payments.Count,
+                    message = "Payments retrieved successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving payments for order {OrderId}", orderId);
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Error retrieving payments",
+                    error = ex.Message
+                });
+            }
         }
 
-        private async Task HandleCancelledPayment(WebhookData data)
+        [HttpPut("{paymentId}")]
+        public async Task<IActionResult> UpdatePayment(int paymentId, [FromBody] UpdatePaymentRequest request)
         {
-            _logger.LogInformation("Payment cancelled for order {OrderCode}", data.orderCode);
+            try
+            {
+                if (paymentId <= 0 || request == null)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "Invalid payment ID or request"
+                    });
+                }
 
-            // TODO: Implement your business logic here:
-            // 1. Update order status to "CANCELLED"
-            // 2. Release reserved inventory
-            // 3. Notify customer
+                var payment = await _paymentRepository.GetPaymentById(paymentId);
 
-            await Task.CompletedTask;
+                if (payment == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "Payment not found"
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(request.Status))
+                {
+                    payment.Status = request.Status;
+                }
+
+                if (!string.IsNullOrEmpty(request.ProviderRef))
+                {
+                    payment.ProviderRef = request.ProviderRef;
+                }
+
+                await _paymentRepository.UpdatePayment(payment);
+
+                return Ok(new
+                {
+                    success = true,
+                    data = payment,
+                    message = "Payment updated successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating payment {PaymentId}", paymentId);
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Error updating payment",
+                    error = ex.Message
+                });
+            }
+        }
+
+        [HttpDelete("{paymentId}")]
+        public async Task<IActionResult> DeletePayment(int paymentId)
+        {
+            try
+            {
+                if (paymentId <= 0)
+                {
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "Invalid payment ID"
+                    });
+                }
+
+                var payment = await _paymentRepository.GetPaymentById(paymentId);
+
+                if (payment == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "Payment not found"
+                    });
+                }
+
+                await _paymentRepository.DeletePayment(paymentId);
+
+                return Ok(new
+                {
+                    success = true,
+                    message = "Payment deleted successfully"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting payment {PaymentId}", paymentId);
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Error deleting payment",
+                    error = ex.Message
+                });
+            }
         }
     }
 
-    // Request/Response Models
-    public class CreatePaymentRequest
-    {
-        public int TotalAmount { get; set; }
-        public string? Description { get; set; }
-        public string? BuyerName { get; set; }
-        public string? BuyerEmail { get; set; }
-        public string? BuyerPhone { get; set; }
-        public List<PaymentItem> Items { get; set; } = new();
-    }
 
-    public class PaymentItem
-    {
-        public string Name { get; set; }
-        public int Price { get; set; }
-    }
-
-    public class CancelPaymentRequest
-    {
-        public string CancellationReason { get; set; } = "Customer requested cancellation";
-    }
 }
