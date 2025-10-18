@@ -1,8 +1,8 @@
-﻿using DAL.Models;
+﻿using System;
+using System.Collections.Generic;
+using DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
 
 namespace DAL;
 
@@ -43,26 +43,28 @@ public partial class VehicleBatteryMarketDbContext : DbContext
 
     public virtual DbSet<Order> Orders { get; set; }
 
+    public virtual DbSet<PayOSPayment> PayOSPayments { get; set; }
+
     public virtual DbSet<Payment> Payments { get; set; }
 
     public virtual DbSet<Review> Reviews { get; set; }
 
     public virtual DbSet<TransactionsLog> TransactionsLogs { get; set; }
 
-    public static string GetConnectionString(string connectionStringName)
+    private string GetConnectionString()
     {
-        var config = new ConfigurationBuilder()
-            .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
-            .AddJsonFile("appsettings.json")
+        IConfiguration configuration = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", true, true)
             .Build();
-
-        string connectionString = config.GetConnectionString(connectionStringName);
-        return connectionString;
+        return configuration.GetConnectionString("DefaultConnection");
     }
-
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.UseSqlServer(GetConnectionString("DefaultConnection")).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+    {
+        if (!optionsBuilder.IsConfigured)
 
+            optionsBuilder.UseSqlServer(GetConnectionString());
+    }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Auction>(entity =>
@@ -92,7 +94,7 @@ public partial class VehicleBatteryMarketDbContext : DbContext
 
         modelBuilder.Entity<BatteryDetail>(entity =>
         {
-            entity.HasKey(e => e.ListingId).HasName("PK__BatteryD__BF3EBED083F96394");
+            entity.HasKey(e => e.ListingId).HasName("PK__BatteryD__BF3EBED00E27DE04");
 
             entity.Property(e => e.ListingId).ValueGeneratedNever();
             entity.Property(e => e.Brand).HasMaxLength(100);
@@ -104,7 +106,7 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.HasOne(d => d.Listing).WithOne(p => p.BatteryDetail)
                 .HasForeignKey<BatteryDetail>(d => d.ListingId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__BatteryDe__Listi__13BCEBC1");
+                .HasConstraintName("FK__BatteryDe__Listi__04E4BC85");
         });
 
         modelBuilder.Entity<Bid>(entity =>
@@ -130,7 +132,7 @@ public partial class VehicleBatteryMarketDbContext : DbContext
 
         modelBuilder.Entity<Category>(entity =>
         {
-            entity.HasKey(e => e.CategoryId).HasName("PK__Categori__19093A0BAF33420B");
+            entity.HasKey(e => e.CategoryId).HasName("PK__Categori__19093A0B72B95DD5");
 
             entity.Property(e => e.Name).HasMaxLength(100);
         });
@@ -152,7 +154,7 @@ public partial class VehicleBatteryMarketDbContext : DbContext
 
         modelBuilder.Entity<EbikeDetail>(entity =>
         {
-            entity.HasKey(e => e.ListingId).HasName("PK__EBikeDet__BF3EBED012659B0D");
+            entity.HasKey(e => e.ListingId).HasName("PK__EBikeDet__BF3EBED023E3ECCF");
 
             entity.ToTable("EBikeDetails");
 
@@ -167,7 +169,7 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.HasOne(d => d.Listing).WithOne(p => p.EbikeDetail)
                 .HasForeignKey<EbikeDetail>(d => d.ListingId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__EBikeDeta__Listi__1699586C");
+                .HasConstraintName("FK__EBikeDeta__Listi__05D8E0BE");
         });
 
         modelBuilder.Entity<Favorite>(entity =>
@@ -207,6 +209,11 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.Property(e => e.Price).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Title).HasMaxLength(300);
 
+            entity.HasOne(d => d.Category).WithMany(p => p.Listings)
+                .HasForeignKey(d => d.CategoryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Listings_Categories");
+
             entity.HasOne(d => d.Member).WithMany(p => p.Listings)
                 .HasForeignKey(d => d.MemberId)
                 .HasConstraintName("FK__Listings__Member__47DBAE45");
@@ -226,8 +233,6 @@ public partial class VehicleBatteryMarketDbContext : DbContext
                 .HasConstraintName("FK__ListingIm__Listi__4D94879B");
         });
 
-        // Thêm vào VehicleBatteryMarketDbContext.cs trong method OnModelCreating
-
         modelBuilder.Entity<Member>(entity =>
         {
             entity.HasKey(e => e.MemberId).HasName("PK__Members__0CF04B18D8AC7003");
@@ -245,13 +250,10 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.Property(e => e.Email).HasMaxLength(255);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Phone).HasMaxLength(50);
-            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysutcdatetime())");
-
-            // ← NEW: Role configuration
             entity.Property(e => e.Role)
                 .HasMaxLength(50)
-                .HasDefaultValue("User")
-                .IsRequired();
+                .HasDefaultValue("User");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysutcdatetime())");
         });
 
         modelBuilder.Entity<MemberAuth>(entity =>
@@ -318,6 +320,29 @@ public partial class VehicleBatteryMarketDbContext : DbContext
                 .HasConstraintName("FK__Orders__SellerId__534D60F1");
         });
 
+        modelBuilder.Entity<PayOSPayment>(entity =>
+        {
+            entity.HasKey(e => e.PayOspaymentId).HasName("PK__PayOSPayments__89738AA7D4F7456E");
+
+            entity.ToTable("PayOSPayments");
+
+            entity.HasIndex(e => e.CreatedAt, "IX_PayOSPayments_CreatedAt");
+
+            entity.HasIndex(e => e.PaymentId, "IX_PayOSPayments_PaymentId");
+
+            entity.Property(e => e.PayOspaymentId).HasColumnName("PayOSPaymentId");
+            entity.Property(e => e.AccountName).HasMaxLength(255);
+            entity.Property(e => e.AccountNumber).HasMaxLength(255);
+            entity.Property(e => e.CancelReason).HasMaxLength(500);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.Qrcode).HasColumnName("QRCode");
+            entity.Property(e => e.Reference).HasMaxLength(255);
+
+            entity.HasOne(d => d.Payment).WithMany(p => p.PayOspayments)
+                .HasForeignKey(d => d.PaymentId)
+                .HasConstraintName("FK_PayOSPayments_Payment");
+        });
+
         modelBuilder.Entity<Payment>(entity =>
         {
             entity.HasKey(e => e.PaymentId).HasName("PK__Payments__9B556A388666DF25");
@@ -357,12 +382,12 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.HasOne(d => d.Reviewee).WithMany(p => p.ReviewReviewees)
                 .HasForeignKey(d => d.RevieweeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Reviews__Reviewe__75A278F5");
+                .HasConstraintName("FK__Reviews__RevieweeId__75A278F5");
 
             entity.HasOne(d => d.Reviewer).WithMany(p => p.ReviewReviewers)
                 .HasForeignKey(d => d.ReviewerId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__Reviews__Reviewe__74AE54BC");
+                .HasConstraintName("FK__Reviews__ReviewerId__74AE54BC");
         });
 
         modelBuilder.Entity<TransactionsLog>(entity =>

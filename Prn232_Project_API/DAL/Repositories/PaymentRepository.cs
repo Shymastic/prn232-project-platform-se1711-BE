@@ -4,38 +4,39 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace DAL.Repositories
 {
-    public class PaymentRepository : IPaymentRepository
+    public class PaymentRepository : GenericRepository<Payment>, IPaymentRepository
     {
-        private readonly VehicleBatteryMarketDbContext _context;
-        private readonly IGenericRepository<Payment> _genericRepository;
-        public PaymentRepository(VehicleBatteryMarketDbContext context, IGenericRepository<Payment> genericRepository)
+ public PaymentRepository(VehicleBatteryMarketDbContext context) : base(context)
         {
-            _context = context;
-            _genericRepository = genericRepository;
         }
 
+        // Payment methods
         public async Task CreatePayment(Payment payment)
         {
-            await _genericRepository.AddAsync(payment);
+            await AddAsync(payment);
         }
 
-        public async Task DeletePayment(long paymentId)
+        public async Task DeletePayment(int paymentId)
         {
-           var payment = await GetPaymentById(paymentId);
-              if (payment != null)
-              {
-                _genericRepository.Remove(payment);
+            var payment = await GetPaymentById(paymentId);
+            if (payment != null)
+            {
+                Remove(payment);
             }
         }
 
-        public async Task<Payment?> GetPaymentById(long paymentId)
+        public async Task<List<Payment>?> GetAllPayments()
         {
-            return await _context.Payments.FirstOrDefaultAsync(x=>x.PaymentId == paymentId);
+            return await _context.Payments.ToListAsync();
+        }
+
+        public async Task<Payment?> GetPaymentById(int paymentId)
+        {
+            return await _context.Payments.FirstOrDefaultAsync(x => x.PaymentId == paymentId);
         }
 
         public async Task<List<Payment>?> GetPaymentsByOrderId(int orderId)
@@ -45,7 +46,9 @@ namespace DAL.Repositories
 
         public async Task UpdatePayment(Payment payment)
         {
-            _genericRepository.Update(payment);
+            Update(payment);
         }
+
+
     }
 }
