@@ -69,28 +69,27 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Lấy thông tin member hiện tại (yêu cầu JWT token)
+    /// Lấy thông tin profile đầy đủ của user hiện tại (yêu cầu JWT token)
     /// </summary>
-    [HttpGet("me")]
+    [HttpGet("profile")]
     [Authorize]
-    public IActionResult GetCurrentMember()
+    public async Task<IActionResult> GetProfile()
     {
-        var memberId = User.FindFirst("MemberId")?.Value;
-        var email = User.FindFirst(ClaimTypes.Email)?.Value;
-        var displayName = User.FindFirst(ClaimTypes.Name)?.Value;
+        var memberIdClaim = User.FindFirst("MemberId")?.Value;
 
-        if (string.IsNullOrEmpty(memberId))
+        if (string.IsNullOrEmpty(memberIdClaim) || !int.TryParse(memberIdClaim, out int memberId))
         {
             return Unauthorized(new { message = "Token không hợp lệ" });
         }
 
-        return Ok(new
+        var profile = await _authService.GetProfileAsync(memberId);
+
+        if (profile == null)
         {
-            memberId = int.Parse(memberId),
-            email = email,
-            displayName = displayName,
-            message = "Đã xác thực thành công"
-        });
+            return NotFound(new { message = "Không tìm thấy thông tin user" });
+        }
+
+        return Ok(profile);
     }
 
     /// <summary>
