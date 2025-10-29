@@ -1,12 +1,13 @@
-﻿using DAL;
+﻿using BLL.Interfaces;
+using BLL.Services;
+using DAL;
 using DAL.Interfaces;
 using DAL.Repositories;
-using BLL.Interfaces;
-using BLL.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Net.payOS;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,6 +35,15 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAuctionRepository, AuctionRepository>();
 builder.Services.AddScoped<IAuctionService, AuctionService>();
 builder.Services.AddScoped<IBidRepository, BidRepository>();
+builder.Services.AddScoped<IPayOSPaymentService, PayOSPaymentService>();
+// Configure PayOS
+var payOSClientId = builder.Configuration["PayOS:ClientId"]
+    ?? throw new InvalidOperationException("PayOS ClientId not configured");
+var payOSApiKey = builder.Configuration["PayOS:ApiKey"]
+    ?? throw new InvalidOperationException("PayOS ApiKey not configured");
+var payOSChecksumKey = builder.Configuration["PayOS:ChecksumKey"]
+    ?? throw new InvalidOperationException("PayOS ChecksumKey not configured");
+builder.Services.AddSingleton(new PayOS(payOSClientId, payOSApiKey, payOSChecksumKey));
 
 // Configure CORS
 builder.Services.AddCors(options =>
