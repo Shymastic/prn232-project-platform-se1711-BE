@@ -181,8 +181,7 @@ public class AuthService : IAuthService
             var token = _jwtService.GenerateToken(
                 member.MemberId,
                 member.Email!,
-                member.DisplayName!,
-                member.Role  // ← THÊM DÒNG NÀY NẾU CHƯA CÓ
+                member.DisplayName!
             );
 
             return new AuthResponse
@@ -196,6 +195,7 @@ public class AuthService : IAuthService
                     DisplayName = member.DisplayName,
                     Email = member.Email,
                     Phone = member.Phone,
+                    Role = member.Role, // ← NEW: Include Role
                     IsActive = member.IsActive,
                     CreatedAt = member.CreatedAt,
                     FullName = member.MemberProfile?.FullName,
@@ -212,6 +212,36 @@ public class AuthService : IAuthService
                 Success = false,
                 Message = $"Lỗi khi đăng nhập: {ex.Message}"
             };
+        }
+    }
+
+    public async Task<MemberDto?> GetProfileAsync(int memberId)
+    {
+        try
+        {
+            var member = await _memberRepository.GetByIdAsync(memberId);
+
+            if (member == null)
+                return null;
+
+            return new MemberDto
+            {
+                MemberId = member.MemberId,
+                DisplayName = member.DisplayName,
+                Email = member.Email,
+                Phone = member.Phone,
+                Role = member.Role,
+                IsActive = member.IsActive,
+                CreatedAt = member.CreatedAt,
+                FullName = member.MemberProfile?.FullName,
+                Address = member.MemberProfile?.Address,
+                DateOfBirth = member.MemberProfile?.DateOfBirth,
+                Bio = member.MemberProfile?.Bio
+            };
+        }
+        catch
+        {
+            return null;
         }
     }
 }

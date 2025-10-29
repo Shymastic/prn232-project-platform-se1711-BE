@@ -11,5 +11,6 @@ namespace BLL.Interfaces
     {
         Task<AuthResponse> RegisterAsync(RegisterRequest request);
         Task<AuthResponse> LoginAsync(LoginRequest request);
+        Task<MemberDto?> GetProfileAsync(int memberId); // ← NEW
     }
 }

@@ -6,12 +6,16 @@ using System.Threading.Tasks;
 
 namespace BLL.DTO
 {
+    /// <summary>
+    /// DTO chứa thông tin member để trả về client
+    /// </summary>
     public class MemberDto
     {
         public int MemberId { get; set; }
         public string? DisplayName { get; set; }
         public string? Email { get; set; }
         public string? Phone { get; set; }
+        public string Role { get; set; } = "User"; // ← NEW: Role
         public bool? IsActive { get; set; }
         public DateTime? CreatedAt { get; set; }
 
