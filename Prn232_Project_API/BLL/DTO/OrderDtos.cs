@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace BLL.DTO
 {
-    public class CreateOrderRequest
+    public class OrderCreateRequest
     {
         public int ListingId { get; set; }
         public int BuyerId { get; set; }
@@ -14,7 +14,7 @@ namespace BLL.DTO
         public decimal OrderAmount { get; set; }
     }
 
-    public class UpdateOrderRequest
+    public class OrderUpdateRequest
     {
         public string? OrderStatus { get; set; }
     }

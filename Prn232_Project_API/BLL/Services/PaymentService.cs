@@ -1,16 +1,15 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
-using DAL;
 using DAL.Interfaces;
 using DAL.Models;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Net.payOS;
-using Net.payOS.Types;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace BLL.Services
 {
-
     public class PaymentService : IPaymentService
     {
         private readonly IPaymentRepository _paymentRepository;
@@ -22,22 +21,70 @@ namespace BLL.Services
             _logger = logger;
         }
 
-        public async Task CreatePayment(Payment payment)
+        public async Task CreatePayment(PaymentCreateRequest request)
         {
+            if (request.Amount <= 0)
+                throw new ArgumentException("Amount must be greater than zero.");
+            if (request.OrderId <= 0)
+                throw new ArgumentException("Invalid OrderId.");
+
+            var existingPayments = await _paymentRepository.GetPaymentsByOrderId(request.OrderId);
+            if (existingPayments.Count <= 0)
+                throw new InvalidOperationException("Payment for this OrderId already exists.");
+
+            var payment = new Payment
+            {
+                OrderId = request.OrderId,
+                Amount = request.Amount,
+                Provider = string.IsNullOrWhiteSpace(request.Provider) ? "Unknown" : request.Provider,
+                Status = "Pending",
+                CreatedAt = DateTime.UtcNow
+            };
+
             await _paymentRepository.CreatePayment(payment);
+            _logger.LogInformation("Payment created for OrderId: {OrderId}, Amount: {Amount}", request.OrderId, request.Amount);
         }
 
         public async Task DeletePayment(int paymentId)
         {
+            var existingPayment = await _paymentRepository.GetPaymentById(paymentId);
+            if (existingPayment == null)
+                throw new KeyNotFoundException("Payment not found.");
+
             await _paymentRepository.DeletePayment(paymentId);
+            _logger.LogInformation("Payment deleted (ID: {PaymentId})", paymentId);
         }
 
         public async Task<PaymentResponse?> GetPaymentById(int paymentId)
         {
             var payment = await _paymentRepository.GetPaymentById(paymentId);
-            if (payment == null)
-                return null;
+            return payment == null ? null : MapToResponse(payment);
+        }
 
+        public async Task<List<PaymentResponse>> GetPaymentsByOrderId(int orderId)
+        {
+            var payments = await _paymentRepository.GetPaymentsByOrderId(orderId);
+            return payments?.Select(MapToResponse).ToList() ?? new List<PaymentResponse>();
+        }
+
+        public async Task UpdatePayment(int paymentId, PaymentUpdateRequest request)
+        {
+            var existingPayment = await _paymentRepository.GetPaymentById(paymentId);
+            if (existingPayment == null)
+                throw new KeyNotFoundException("Payment not found.");
+
+            if (!string.IsNullOrWhiteSpace(request.Status))
+                existingPayment.Status = request.Status;
+
+            if (!string.IsNullOrWhiteSpace(request.ProviderRef))
+                existingPayment.ProviderRef = request.ProviderRef;
+
+            await _paymentRepository.UpdatePayment(existingPayment);
+            _logger.LogInformation("Payment updated (ID: {PaymentId})", paymentId);
+        }
+
+        private static PaymentResponse MapToResponse(Payment payment)
+        {
             return new PaymentResponse
             {
                 PaymentId = payment.PaymentId,
@@ -48,29 +95,5 @@ namespace BLL.Services
                 CreatedAt = payment.CreatedAt
             };
         }
-
-        public async Task<List<PaymentResponse>?> GetPaymentsByOrderId(int orderId)
-        {
-            var paymentList = await _paymentRepository.GetPaymentsByOrderId(orderId);
-
-            if (paymentList == null || !paymentList.Any())
-                return null;
-
-            return paymentList.Select(payment => new PaymentResponse
-            {
-                PaymentId = payment.PaymentId,
-                OrderId = payment.OrderId,
-                Amount = payment.Amount,
-                Provider = payment.Provider,
-                Status = payment.Status,
-                CreatedAt = payment.CreatedAt
-            }).ToList();
-        }
-
-        public async Task UpdatePayment(Payment payment)
-        {
-            await _paymentRepository.UpdatePayment(payment);
-        }
     }
-
 }

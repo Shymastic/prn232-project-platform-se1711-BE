@@ -1,75 +1,54 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
-using DAL.Interfaces;
-using DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace EVAndBatteryTradingAPI.Controllers
 {
-    [Route("api/payments")]
+    [Route("api/[controller]")]
     [ApiController]
     [Authorize]
     public class PaymentController : ControllerBase
     {
-        private readonly IPaymentRepository _paymentRepository;
+        private readonly IPaymentService _paymentService;
         private readonly ILogger<PaymentController> _logger;
 
-        public PaymentController(IPaymentRepository paymentRepository, ILogger<PaymentController> logger)
+        public PaymentController(IPaymentService paymentService, ILogger<PaymentController> logger)
         {
-            _paymentRepository = paymentRepository;
+            _paymentService = paymentService;
             _logger = logger;
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreatePayment([FromBody] CreatePaymentRequest request)
+        public async Task<IActionResult> CreatePayment([FromBody] PaymentCreateRequest request)
         {
             try
             {
                 if (request == null || request.OrderId <= 0 || request.Amount <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid order ID or amount"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid order ID or amount" });
 
-                var payment = new Payment
-                {
-                    OrderId = request.OrderId,
-                    Amount = request.Amount,
-                    Provider = request.Provider ?? "Cash",
-                    Status = "Pending",
-                    CreatedAt = DateTime.UtcNow
-                };
+                await _paymentService.CreatePayment(request);
 
-                await _paymentRepository.CreatePayment(payment);
-
-                return Ok(new
-                {
-                    success = true,
-                    data = new PaymentResponse
-                    {
-                        PaymentId = payment.PaymentId,
-                        OrderId = payment.OrderId,
-                        Amount = payment.Amount,
-                        Provider = payment.Provider,
-                        Status = payment.Status,
-                        CreatedAt = payment.CreatedAt
-                    },
-                    message = "Payment created successfully"
-                });
+                return Ok(new { success = true, message = "Payment created successfully" });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation error creating payment");
+                return BadRequest(new { success = false, message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Business rule violation while creating payment");
+                return Conflict(new { success = false, message = ex.Message });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating payment");
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Internal server error",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Internal server error", error = ex.Message });
             }
         }
 
@@ -79,41 +58,19 @@ namespace EVAndBatteryTradingAPI.Controllers
             try
             {
                 if (paymentId <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid payment ID"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid payment ID" });
 
-                var payment = await _paymentRepository.GetPaymentById(paymentId);
+                var payment = await _paymentService.GetPaymentById(paymentId);
 
                 if (payment == null)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "Payment not found"
-                    });
-                }
+                    return NotFound(new { success = false, message = "Payment not found" });
 
-                return Ok(new
-                {
-                    success = true,
-                    data = payment,
-                    message = "Payment retrieved successfully"
-                });
+                return Ok(new { success = true, data = payment, message = "Payment retrieved successfully" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving payment {PaymentId}", paymentId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving payment",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error retrieving payment", error = ex.Message });
             }
         }
 
@@ -123,24 +80,12 @@ namespace EVAndBatteryTradingAPI.Controllers
             try
             {
                 if (orderId <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid order ID"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid order ID" });
 
-                var payments = await _paymentRepository.GetPaymentsByOrderId(orderId);
+                var payments = await _paymentService.GetPaymentsByOrderId(orderId);
 
                 if (payments == null || payments.Count == 0)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "No payments found for this order"
-                    });
-                }
+                    return NotFound(new { success = false, message = "No payments found for this order" });
 
                 return Ok(new
                 {
@@ -153,68 +98,35 @@ namespace EVAndBatteryTradingAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving payments for order {OrderId}", orderId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving payments",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error retrieving payments", error = ex.Message });
             }
         }
 
         [HttpPut("{paymentId}")]
-        public async Task<IActionResult> UpdatePayment(int paymentId, [FromBody] UpdatePaymentRequest request)
+        public async Task<IActionResult> UpdatePayment(int paymentId, [FromBody] PaymentUpdateRequest request)
         {
             try
             {
                 if (paymentId <= 0 || request == null)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid payment ID or request"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid payment ID or request" });
 
-                var payment = await _paymentRepository.GetPaymentById(paymentId);
+                await _paymentService.UpdatePayment(paymentId, request);
 
-                if (payment == null)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "Payment not found"
-                    });
-                }
-
-                if (!string.IsNullOrEmpty(request.Status))
-                {
-                    payment.Status = request.Status;
-                }
-
-                if (!string.IsNullOrEmpty(request.ProviderRef))
-                {
-                    payment.ProviderRef = request.ProviderRef;
-                }
-
-                await _paymentRepository.UpdatePayment(payment);
-
-                return Ok(new
-                {
-                    success = true,
-                    data = payment,
-                    message = "Payment updated successfully"
-                });
+                return Ok(new { success = true, message = "Payment updated successfully" });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { success = false, message = "Payment not found" });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation error updating payment");
+                return BadRequest(new { success = false, message = ex.Message });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating payment {PaymentId}", paymentId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error updating payment",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error updating payment", error = ex.Message });
             }
         }
 
@@ -224,45 +136,21 @@ namespace EVAndBatteryTradingAPI.Controllers
             try
             {
                 if (paymentId <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid payment ID"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid payment ID" });
 
-                var payment = await _paymentRepository.GetPaymentById(paymentId);
+                await _paymentService.DeletePayment(paymentId);
 
-                if (payment == null)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "Payment not found"
-                    });
-                }
-
-                await _paymentRepository.DeletePayment(paymentId);
-
-                return Ok(new
-                {
-                    success = true,
-                    message = "Payment deleted successfully"
-                });
+                return Ok(new { success = true, message = "Payment deleted successfully" });
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound(new { success = false, message = "Payment not found" });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting payment {PaymentId}", paymentId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error deleting payment",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error deleting payment", error = ex.Message });
             }
         }
     }
-
-
 }
