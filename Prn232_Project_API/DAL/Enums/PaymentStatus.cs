@@ -10,6 +10,7 @@ namespace DAL.Enums
     {
         Pending,
         Completed,
-        Failed
+        Failed,
+        Cancelled
     }
 }

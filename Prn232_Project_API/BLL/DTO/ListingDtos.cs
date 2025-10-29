@@ -53,7 +53,7 @@ public class ListingCreateRequest
     [Required, MaxLength(300)] public string Title { get; set; } = default!;
     [MaxLength(1000)] public string? Description { get; set; }
     public int? Year { get; set; }
-    public decimal? Price { get; set; }
+    public decimal Price { get; set; }
     public string? ListingType { get; set; } = "fixed";
     public string? ListingStatus { get; set; } = "active";
 
@@ -71,7 +71,7 @@ public class ListingUpdateRequest
     [MaxLength(300)] public string? Title { get; set; }
     [MaxLength(1000)] public string? Description { get; set; }
     public int? Year { get; set; }
-    public decimal? Price { get; set; }
+    public decimal Price { get; set; }
     public string? ListingType { get; set; }
     public string? ListingStatus { get; set; }
 

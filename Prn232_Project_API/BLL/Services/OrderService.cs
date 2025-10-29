@@ -1,5 +1,6 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
+using DAL.Enums;
 using DAL.Interfaces;
 using DAL.Models;
 using Microsoft.Extensions.Logging;
@@ -52,7 +53,7 @@ namespace BLL.Services
                 BuyerId = request.BuyerId,
                 SellerId = request.SellerId,
                 OrderAmount = request.OrderAmount,
-                OrderStatus = "PENDING",
+                Status = OrderStatus.Pending,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -132,9 +133,18 @@ namespace BLL.Services
             }
 
             if (!string.IsNullOrWhiteSpace(request.OrderStatus))
-                existingOrder.OrderStatus = request.OrderStatus;
+            {
+                var statusState = request.OrderStatus.ToUpper() switch
+                {
+                    "PENDING" => OrderStatus.Pending,
+                    "COMPLETED" => OrderStatus.Completed,
+                    "CANCELLED" => OrderStatus.Cancelled,
+                    _ => throw new ArgumentException("Invalid order status value.")
+                };
+                existingOrder.Status = statusState;
+            }
 
-            await _orderRepository.UpdateOrder(existingOrder);
+                await _orderRepository.UpdateOrder(existingOrder);
             _logger.LogInformation("Order updated successfully (ID: {OrderId})", orderId);
         }
 
@@ -147,7 +157,7 @@ namespace BLL.Services
                 BuyerId = order.BuyerId,
                 SellerId = order.SellerId,
                 OrderAmount = order.OrderAmount,
-                OrderStatus = order.OrderStatus,
+                OrderStatus = order.Status.ToString(),
                 CreatedAt = order.CreatedAt
             };
         }

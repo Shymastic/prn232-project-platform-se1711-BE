@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DAL.Enums;
+using System;
 using System.Collections.Generic;
 
 namespace DAL.Models;
@@ -15,7 +16,7 @@ public partial class Payment
 
     public string? ProviderRef { get; set; }
 
-    public string? Status { get; set; }
+    public PaymentStatus Status { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

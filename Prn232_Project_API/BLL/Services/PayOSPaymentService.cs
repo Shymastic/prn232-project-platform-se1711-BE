@@ -1,4 +1,5 @@
 ﻿using BLL.Interfaces;
+using DAL.Enums;
 using DAL.Interfaces;
 using DAL.Models;
 using Microsoft.Extensions.Logging;
@@ -67,7 +68,7 @@ namespace BLL.Services
                     throw new InvalidOperationException("Too many payments exist for this order.");
                 }
                 var existingPayments = await _paymentRepository.GetPaymentsByOrderId(orderId);
-                if (existingPayments.Count == 0)
+                if (existingPayments.Count > 0)
                 {
                     throw new InvalidOperationException("A payment for this order already exists.");
                 }
@@ -259,12 +260,20 @@ namespace BLL.Services
 
                 // Update related Payment status
                 if (payosPayment.Payment != null)
-                {
-                    payosPayment.Payment.Status = status;
+                { 
+                    PaymentStatus statusInt = status.ToUpper() switch
+                    {
+                        "PENDING" => PaymentStatus.Pending,
+                        "COMPLETED" => PaymentStatus.Completed,
+                        "FAILED" => PaymentStatus.Failed,
+                        "CANCELLED" => PaymentStatus.Cancelled,
+                        _ => payosPayment.Payment.Status
+                    };
+                    payosPayment.Payment.Status = statusInt;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 
-                payosPayment.PaidAt = paidAt ?? (status == "PAID" ? DateTime.UtcNow : null);
+                payosPayment.PaidAt = paidAt ?? (status == "Completed" ? DateTime.UtcNow : null);
                 payosPayment.UpdatedAt = DateTime.UtcNow;
 
                 await _paymentOSRepository.UpdatePayOSPayment(payosPayment);
@@ -324,7 +333,7 @@ namespace BLL.Services
                 // Update related Payment
                 if (payosPayment.Payment != null)
                 {
-                    payosPayment.Payment.Status = "PAID";
+                    payosPayment.Payment.Status = PaymentStatus.Completed;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 
@@ -351,7 +360,7 @@ namespace BLL.Services
             {
                 if (payosPayment.Payment != null)
                 {
-                    payosPayment.Payment.Status = "FAILED";
+                    payosPayment.Payment.Status = PaymentStatus.Failed;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 
@@ -376,7 +385,7 @@ namespace BLL.Services
             {
                 if (payosPayment.Payment != null)
                 {
-                    payosPayment.Payment.Status = "CANCELLED";
+                    payosPayment.Payment.Status = PaymentStatus.Cancelled;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 

@@ -11,7 +11,6 @@ namespace DAL.Enums
         Pending,
         Completed,
         Cancelled,
-        Shipped,
         Delivered
     }
 }

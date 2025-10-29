@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DAL.Enums;
+using System;
 using System.Collections.Generic;
 
 namespace DAL.Models;
@@ -15,7 +16,7 @@ public partial class Order
 
     public decimal OrderAmount { get; set; }
 
-    public string? OrderStatus { get; set; }
+    public OrderStatus Status { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

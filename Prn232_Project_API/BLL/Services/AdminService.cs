@@ -1,6 +1,7 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
 using DAL;
+using DAL.Enums;
 using DAL.Interfaces;
 using DAL.Models;
 using DAL.Repositories;
@@ -228,9 +229,9 @@ public class AdminService : IAdminService
 
         // Order Stats
         var totalOrders = await _context.Orders.CountAsync();
-        var pendingOrders = await _context.Orders.CountAsync(o => o.OrderStatus == "pending");
-        var completedOrders = await _context.Orders.CountAsync(o => o.OrderStatus == "completed");
-        var cancelledOrders = await _context.Orders.CountAsync(o => o.OrderStatus == "cancelled");
+        var pendingOrders = await _context.Orders.CountAsync(o => o.Status == OrderStatus.Pending);
+        var completedOrders = await _context.Orders.CountAsync(o => o.Status == OrderStatus.Completed);
+        var cancelledOrders = await _context.Orders.CountAsync(o => o.Status == OrderStatus.Cancelled);
         var newOrdersThisMonth = await _context.Orders.CountAsync(o => o.CreatedAt >= startOfMonth);
         var newOrdersToday = await _context.Orders.CountAsync(o => o.CreatedAt >= startOfDay);
 

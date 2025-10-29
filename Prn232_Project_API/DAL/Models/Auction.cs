@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DAL.Enums;
+using System;
 using System.Collections.Generic;
 
 namespace DAL.Models;
@@ -21,7 +22,7 @@ public partial class Auction
 
     public int? CurrentWinnerId { get; set; }
 
-    public string? Status { get; set; }
+    public AuctionStatus Status { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

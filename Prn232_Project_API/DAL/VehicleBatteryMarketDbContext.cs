@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using DAL.Enums;
 using DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -81,7 +82,7 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.Property(e => e.StartPrice).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Status)
                 .HasMaxLength(50)
-                .HasDefaultValue("active");
+                .HasDefaultValue(AuctionStatus.Upcoming);
 
             entity.HasOne(d => d.CurrentWinner).WithMany(p => p.Auctions)
                 .HasForeignKey(d => d.CurrentWinnerId)
@@ -300,9 +301,9 @@ public partial class VehicleBatteryMarketDbContext : DbContext
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
             entity.Property(e => e.OrderAmount).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.OrderStatus)
+            entity.Property(e => e.Status)
                 .HasMaxLength(50)
-                .HasDefaultValue("pending");
+                .HasDefaultValue(OrderStatus.Pending);
 
             entity.HasOne(d => d.Buyer).WithMany(p => p.OrderBuyers)
                 .HasForeignKey(d => d.BuyerId)
@@ -355,7 +356,7 @@ public partial class VehicleBatteryMarketDbContext : DbContext
             entity.Property(e => e.ProviderRef).HasMaxLength(255);
             entity.Property(e => e.Status)
                 .HasMaxLength(50)
-                .HasDefaultValue("initiated");
+                .HasDefaultValue(PaymentStatus.Pending);
 
             entity.HasOne(d => d.Order).WithMany(p => p.Payments)
                 .HasForeignKey(d => d.OrderId)

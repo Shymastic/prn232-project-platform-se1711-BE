@@ -1,5 +1,6 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
+using DAL.Enums;
 using DAL.Interfaces;
 using DAL.Models;
 using Microsoft.Extensions.Logging;
@@ -29,7 +30,7 @@ namespace BLL.Services
                 throw new ArgumentException("Invalid OrderId.");
 
             var existingPayments = await _paymentRepository.GetPaymentsByOrderId(request.OrderId);
-            if (existingPayments.Count <= 0)
+            if (existingPayments.Count > 0)
                 throw new InvalidOperationException("Payment for this OrderId already exists.");
 
             var payment = new Payment
@@ -37,7 +38,7 @@ namespace BLL.Services
                 OrderId = request.OrderId,
                 Amount = request.Amount,
                 Provider = string.IsNullOrWhiteSpace(request.Provider) ? "Unknown" : request.Provider,
-                Status = "Pending",
+                Status = 0,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -74,7 +75,17 @@ namespace BLL.Services
                 throw new KeyNotFoundException("Payment not found.");
 
             if (!string.IsNullOrWhiteSpace(request.Status))
-                existingPayment.Status = request.Status;
+            {
+                PaymentStatus statusState = request.Status.ToUpper() switch
+                {
+                    "PENDING" => PaymentStatus.Pending,
+                    "COMPLETED" => PaymentStatus.Completed,
+                    "FAILED" => PaymentStatus.Failed,
+                    "CANCELLED" => PaymentStatus.Cancelled,
+                    _ => existingPayment.Status
+                };
+                existingPayment.Status = statusState;
+            }
 
             if (!string.IsNullOrWhiteSpace(request.ProviderRef))
                 existingPayment.ProviderRef = request.ProviderRef;
@@ -91,7 +102,7 @@ namespace BLL.Services
                 OrderId = payment.OrderId,
                 Amount = payment.Amount,
                 Provider = payment.Provider,
-                Status = payment.Status,
+                Status = payment.Status.ToString(),
                 CreatedAt = payment.CreatedAt
             };
         }

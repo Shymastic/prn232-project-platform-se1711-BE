@@ -4,12 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace DAL.Enums
+namespace BLL.Interfaces
 {
-    public enum MemberRole
+    public interface IBidService
     {
-        Admin,
-        Staff,
-        User
     }
 }
