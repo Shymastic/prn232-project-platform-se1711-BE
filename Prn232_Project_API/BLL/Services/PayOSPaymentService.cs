@@ -1,7 +1,9 @@
-﻿using BLL.Interfaces;
+﻿using BLL.Helpers;
+using BLL.Interfaces;
 using DAL.Enums;
 using DAL.Interfaces;
 using DAL.Models;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Net.payOS;
 using Net.payOS.Types;
@@ -19,17 +21,20 @@ namespace BLL.Services
         private readonly IPaymentRepository _paymentRepository;
         private readonly PayOS _payOS;
         private readonly ILogger<PayOSPaymentService> _logger;
-
+        private readonly IConfiguration _configuration;
         public PayOSPaymentService(
             IPayOSPaymentRepository paymentOSRepository,
             IPaymentRepository paymentRepository,
             PayOS payOS,
-            ILogger<PayOSPaymentService> logger)
+            ILogger<PayOSPaymentService> logger,
+            IConfiguration configuration
+            )
         {
             _paymentOSRepository = paymentOSRepository;
             _paymentRepository = paymentRepository;
             _payOS = payOS;
             _logger = logger;
+            _configuration = configuration;
         }
 
         public async Task<(bool Success, PayOSPayment? PayOSPayment, CreatePaymentResult? PaymentResult, string? Error)>
@@ -83,7 +88,8 @@ namespace BLL.Services
                     description: description,
                     items: items,
                     cancelUrl: cancelUrl,
-                    returnUrl: returnUrl
+                    returnUrl: returnUrl,
+                    signature: PayOSHelper.GenerateSignature(((int)amount).ToString(), cancelUrl, description, orderCode, returnUrl, _configuration["PayOS:ChecksumKey"])
                 );
 
                 // Call PayOS API to create payment link
@@ -307,13 +313,14 @@ namespace BLL.Services
 
         private string GenerateOrderCode(int orderId)
         {
-            // Simple and stable format
-            return $"ORD_{orderId}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+            // Use timestamp as the main identifier
+            long timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            return $"ORD_{orderId}_{timestamp}";
         }
 
         private long ExtractNumericOrderCode(string orderCode)
         {
-            // Extract numeric timestamp part safely
+            // Extract the timestamp part which is sent to PayOS
             var parts = orderCode.Split('_');
             if (parts.Length >= 3 && long.TryParse(parts[2], out var timestamp))
                 return timestamp;
