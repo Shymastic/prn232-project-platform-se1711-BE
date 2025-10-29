@@ -1,194 +1,274 @@
-﻿using BLL.DTO;
+﻿// BLL/Services/ListingService.cs
+using BLL.DTO;
+using BLL.DTO.Listing;
 using BLL.Interfaces;
 using DAL;
 using DAL.Interfaces;
 using DAL.Models;
-using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
-namespace BLL.Services;
-
-public class ListingService : IListingService
+namespace BLL.Services
 {
-    private readonly IListingRepository _repo;
-    private readonly VehicleBatteryMarketDbContext _db;
-
-    public ListingService(IListingRepository repo, DAL.VehicleBatteryMarketDbContext db)
+    public class ListingService : IListingService
     {
-        _repo = repo;
-        _db = db;
-    }
+        private readonly IListingRepository _repo;
+        private readonly VehicleBatteryMarketDbContext _db;
 
-    public async Task<PagedResult<ListingDto>> SearchAsync(ListingSearchRequest req)
-    {
-        var (items, total) = await _repo.SearchAsync(
-            req.Keyword, req.CategoryId, req.MinPrice, req.MaxPrice,
-            req.ListingType, req.ListingStatus, req.YearFrom, req.YearTo,
-            req.SortBy ?? "createdAt", (req.SortDir ?? "desc").Equals("asc", StringComparison.OrdinalIgnoreCase),
-            Math.Max(1, req.Page), Math.Clamp(req.PageSize, 1, 200));
-
-        // join Categories để lấy tên (Listing không có nav Category)
-
-        var dtos = items.Select(e => ToDto(e)).ToList();
-
-        return new PagedResult<ListingDto>
+        public ListingService(IListingRepository repo, VehicleBatteryMarketDbContext db)
         {
-            Items = dtos,
-            TotalItems = total,
-            Page = Math.Max(1, req.Page),
-            PageSize = Math.Clamp(req.PageSize, 1, 200)
-        };
-    }
-
-    public async Task<ListingDto?> GetByIdAsync(int id)
-    {
-        var entity = await _repo.GetWithDetailsAsync(id);
-        if (entity == null) return null;
-
-        return ToDto(entity);
-    }
-
-    public async Task<int> CreateAsync(int memberId, ListingCreateRequest req)
-    {
-        var listing = new Listing
-        {
-            MemberId = memberId,
-            CategoryId = req.CategoryId,
-            Title = req.Title,
-            Description = req.Description,
-            Year = req.Year,
-            Price = req.Price,
-            ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "fixed" : req.ListingType,
-            ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "active" : req.ListingStatus,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        await _repo.AddAsync(listing);
-        await _repo.SaveChangesAsync();
-
-        // images
-        var allImages = new List<(string Url, bool IsPrimary)>();
-        if (!string.IsNullOrWhiteSpace(req.PrimaryImageUrl))
-            allImages.Add((req.PrimaryImageUrl!, true));
-        if (req.ImageUrls != null)
-        {
-            foreach (var u in req.ImageUrls.Where(x => !string.IsNullOrWhiteSpace(x)))
-                allImages.Add((u, false));
-        }
-        if (allImages.Count > 0)
-        {
-            await _repo.ReplaceImagesAsync(listing.ListingId, allImages);
+            _repo = repo;
+            _db = db;
         }
 
-        // sub-details
-        if (!string.IsNullOrWhiteSpace(req.Brand) || !string.IsNullOrWhiteSpace(req.Model))
+        public async Task<PagedResult<ListingDto>> SearchAsync(ListingSearchRequest req)
         {
-            if (req.CategoryId == 1) // Battery
+            var (items, total) = await _repo.SearchAsync(
+                req.Keyword, req.CategoryId, req.MinPrice, req.MaxPrice,
+                req.ListingType, req.ListingStatus, req.YearFrom, req.YearTo,
+                req.SortBy ?? "createdAt",
+                (req.SortDir ?? "desc").Equals("asc", StringComparison.OrdinalIgnoreCase),
+                Math.Max(1, req.Page),
+                Math.Clamp(req.PageSize, 1, 200));
+
+            return new PagedResult<ListingDto>
             {
-                _db.BatteryDetails.Add(new BatteryDetail
-                {
-                    ListingId = listing.ListingId,
-                    Brand = req.Brand,
-                    Model = req.Model
-                });
-            }
-            else if (req.CategoryId == 2) // E-Bike
-            {
-                _db.EbikeDetails.Add(new EbikeDetail
-                {
-                    ListingId = listing.ListingId,
-                    Brand = req.Brand,
-                    Model = req.Model
-                });
-            }
+                Items = items.Select(ToDto).ToList(),
+                TotalItems = total,
+                Page = Math.Max(1, req.Page),
+                PageSize = Math.Clamp(req.PageSize, 1, 200)
+            };
         }
 
-        await _repo.SaveChangesAsync();
-        return listing.ListingId;
-    }
-
-    public async Task<bool> UpdateAsync(int id, int memberId, ListingUpdateRequest req)
-    {
-        var entity = await _repo.GetWithDetailsAsync(id);
-        if (entity == null) return false;
-        if (entity.MemberId != memberId) return false; // quyền sở hữu
-
-        if (req.Title != null) entity.Title = req.Title;
-        if (req.Description != null) entity.Description = req.Description;
-        if (req.Year.HasValue && req.Year > 0) entity.Year = req.Year;
-        if (req.Price > 0) entity.Price = req.Price;
-        if (req.ListingType != null) entity.ListingType = req.ListingType;
-        if (req.ListingStatus != null) entity.ListingStatus = req.ListingStatus;
-
-        _repo.Update(entity);
-
-        // images (replace nếu người dùng gửi vào danh sách)
-        if (req.PrimaryImageUrl != null || req.ImageUrls != null)
+        public async Task<ListingDto?> GetByIdAsync(int id)
         {
+            var e = await _repo.GetWithDetailsAsync(id);
+            return e == null ? null : ToDto(e);
+        }
+
+        public async Task<int> CreateAsync(int memberId, ListingCreateRequest req)
+        {
+            var listing = new Listing
+            {
+                MemberId = memberId,
+                CategoryId = req.CategoryId,
+                Title = req.Title,
+                Description = req.Description,
+                Year = req.Year,
+                Price = req.Price,
+                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "fixed" : req.ListingType,
+                ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "active" : req.ListingStatus,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddAsync(listing);
+            await _repo.SaveChangesAsync();
+
             var imgs = new List<(string Url, bool IsPrimary)>();
-            if (!string.IsNullOrWhiteSpace(req.PrimaryImageUrl))
-                imgs.Add((req.PrimaryImageUrl!, true));
+            if (!string.IsNullOrWhiteSpace(req.PrimaryImageUrl)) imgs.Add((req.PrimaryImageUrl!, true));
             if (req.ImageUrls != null)
                 imgs.AddRange(req.ImageUrls.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => (u, false)));
-            await _repo.ReplaceImagesAsync(entity.ListingId, imgs);
+            if (imgs.Count > 0) await _repo.ReplaceImagesAsync(listing.ListingId, imgs);
+
+            if (!string.IsNullOrWhiteSpace(req.Brand) || !string.IsNullOrWhiteSpace(req.Model))
+            {
+                if (req.CategoryId == 1)
+                {
+                    _db.BatteryDetails.Add(new BatteryDetail { ListingId = listing.ListingId, Brand = req.Brand, Model = req.Model });
+                }
+                else if (req.CategoryId == 2)
+                {
+                    _db.EbikeDetails.Add(new EbikeDetail { ListingId = listing.ListingId, Brand = req.Brand, Model = req.Model });
+                }
+            }
+
+            await _repo.SaveChangesAsync();
+            return listing.ListingId;
         }
 
-        // sub-details
-        if (req.Brand != null || req.Model != null)
+        public async Task<bool> UpdateAsync(int id, int memberId, ListingUpdateRequest req)
         {
-            // Xác định theo dữ liệu chi tiết hiện có
-            if (entity.BatteryDetail != null)
+            var e = await _repo.GetWithDetailsAsync(id);
+            if (e == null || e.MemberId != memberId) return false;
+
+            if (req.Title != null) e.Title = req.Title;
+            if (req.Description != null) e.Description = req.Description;
+            if (req.Year.HasValue && req.Year > 0) e.Year = req.Year;
+            if (req.Price > 0) e.Price = req.Price;
+            if (req.ListingType != null) e.ListingType = req.ListingType;
+            if (req.ListingStatus != null) e.ListingStatus = req.ListingStatus;
+
+            _repo.Update(e);
+
+            if (req.PrimaryImageUrl != null || req.ImageUrls != null)
             {
-                entity.BatteryDetail.Brand = req.Brand ?? entity.BatteryDetail.Brand;
-                entity.BatteryDetail.Model = req.Model ?? entity.BatteryDetail.Model;
+                var imgs = new List<(string Url, bool IsPrimary)>();
+                if (!string.IsNullOrWhiteSpace(req.PrimaryImageUrl)) imgs.Add((req.PrimaryImageUrl!, true));
+                if (req.ImageUrls != null)
+                    imgs.AddRange(req.ImageUrls.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => (u, false)));
+                await _repo.ReplaceImagesAsync(e.ListingId, imgs);
             }
-            else if (entity.EbikeDetail != null)
+
+            if (req.Brand != null || req.Model != null)
             {
-                entity.EbikeDetail.Brand = req.Brand ?? entity.EbikeDetail.Brand;
-                entity.EbikeDetail.Model = req.Model ?? entity.EbikeDetail.Model;
+                if (e.BatteryDetail != null)
+                {
+                    e.BatteryDetail.Brand = req.Brand ?? e.BatteryDetail.Brand;
+                    e.BatteryDetail.Model = req.Model ?? e.BatteryDetail.Model;
+                }
+                else if (e.EbikeDetail != null)
+                {
+                    e.EbikeDetail.Brand = req.Brand ?? e.EbikeDetail.Brand;
+                    e.EbikeDetail.Model = req.Model ?? e.EbikeDetail.Model;
+                }
             }
+
+            await _repo.SaveChangesAsync();
+            return true;
         }
 
-        await _repo.SaveChangesAsync();
-        return true;
-    }
-
-    public async Task<bool> DeleteAsync(int id, int memberId)
-    {
-        var entity = await _repo.GetWithDetailsAsync(id);
-        if (entity == null) return false;
-        if (entity.MemberId != memberId) return false;
-
-        await _repo.DeleteSubDetailsIfAnyAsync(entity.ListingId); // vì không cascade
-        _repo.Remove(entity);
-        await _repo.SaveChangesAsync();
-        return true;
-    }
-
-    private static ListingDto ToDto(Listing e)
-    {
-        string? primary = e.ListingImages.FirstOrDefault(i => i.IsPrimary == true)?.Url
-                        ?? e.ListingImages.FirstOrDefault()?.Url;
-
-        var dto = new ListingDto
+        public async Task<bool> DeleteAsync(int id, int memberId)
         {
-            ListingId = e.ListingId,
-            MemberId = e.MemberId,
-            CategoryId = e.CategoryId,
-            CategoryName = e.Category?.Name,
-            Title = e.Title,
-            Description = e.Description,
-            Year = e.Year,
-            Price = e.Price,
-            ListingType = e.ListingType,
-            ListingStatus = e.ListingStatus,
-            CreatedAt = e.CreatedAt,
-            SellerDisplayName = e.Member?.DisplayName,
-            SellerEmail = e.Member?.Email,
-            PrimaryImageUrl = primary,
-            ImageUrls = e.ListingImages.Select(i => i.Url).ToList(),
-            Brand = e.BatteryDetail?.Brand ?? e.EbikeDetail?.Brand,
-            Model = e.BatteryDetail?.Model ?? e.EbikeDetail?.Model
-        };
-        return dto;
+            var e = await _repo.GetWithDetailsAsync(id);
+            if (e == null || e.MemberId != memberId) return false;
+
+            await _repo.DeleteSubDetailsIfAnyAsync(e.ListingId);
+            _repo.Remove(e);
+            await _repo.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<PagedResult<ListingDto>> GetMyListingsAsync(int memberId, MyListingSearchRequest req)
+        {
+            var (items, total) = await _repo.GetByMemberAsync(
+                memberId,
+                req.Status,
+                req.SortBy ?? "createdAt",
+                (req.SortDir ?? "desc").Equals("asc", StringComparison.OrdinalIgnoreCase),
+                Math.Max(1, req.Page),
+                Math.Clamp(req.PageSize, 1, 200));
+
+            return new PagedResult<ListingDto>
+            {
+                Items = items.Select(ToDto).ToList(),
+                TotalItems = total,
+                Page = Math.Max(1, req.Page),
+                PageSize = Math.Clamp(req.PageSize, 1, 200)
+            };
+        }
+
+        public Task<bool> UpdateStatusAsync(int id, string status)
+            => _repo.UpdateStatusAsync(id, status);
+
+        public async Task<int> CreateBatteryAsync(int memberId, CreateBatteryListingRequest req)
+        {
+            var listing = new Listing
+            {
+                MemberId = memberId,
+                CategoryId = 1,
+                Title = req.Title,
+                Description = req.Description,
+                Year = req.Year,
+                Price = req.Price,
+                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "buy_now" : req.ListingType,
+                ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "draft" : req.ListingStatus,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddAsync(listing);
+            await _repo.SaveChangesAsync();
+
+            _db.BatteryDetails.Add(new BatteryDetail
+            {
+                ListingId = listing.ListingId,
+                Brand = req.Brand,
+                Model = req.Model
+                // Map thêm Voltage/CapacityWh/... nếu entity có
+            });
+
+            var imgs = new List<(string Url, bool IsPrimary)>();
+            if (!string.IsNullOrWhiteSpace(req.PrimaryImageUrl)) imgs.Add((req.PrimaryImageUrl!, true));
+            if (req.ImageUrls != null)
+                imgs.AddRange(req.ImageUrls.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => (u, false)));
+            if (imgs.Count > 0) await _repo.ReplaceImagesAsync(listing.ListingId, imgs);
+
+            await _repo.SaveChangesAsync();
+            return listing.ListingId;
+        }
+
+        public async Task<int> CreateEbikeAsync(int memberId, CreateEbikeListingRequest req)
+        {
+            var listing = new Listing
+            {
+                MemberId = memberId,
+                CategoryId = 2,
+                Title = req.Title,
+                Description = req.Description,
+                Year = req.Year,
+                Price = req.Price,
+                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "buy_now" : req.ListingType,
+                ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "draft" : req.ListingStatus,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _repo.AddAsync(listing);
+            await _repo.SaveChangesAsync();
+
+            _db.EbikeDetails.Add(new EbikeDetail
+            {
+                ListingId = listing.ListingId,
+                Brand = req.Brand,
+                Model = req.Model
+                // Map thêm MotorPowerW/BatteryVoltage/... nếu entity có
+            });
+
+            var imgs = new List<(string Url, bool IsPrimary)>();
+            if (!string.IsNullOrWhiteSpace(req.PrimaryImageUrl)) imgs.Add((req.PrimaryImageUrl!, true));
+            if (req.ImageUrls != null)
+                imgs.AddRange(req.ImageUrls.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => (u, false)));
+            if (imgs.Count > 0) await _repo.ReplaceImagesAsync(listing.ListingId, imgs);
+
+            await _repo.SaveChangesAsync();
+            return listing.ListingId;
+        }
+
+        private static ListingDto ToDto(Listing e)
+        {
+            var primary = e.ListingImages.FirstOrDefault(i => i.IsPrimary == true)?.Url
+                          ?? e.ListingImages.FirstOrDefault()?.Url;
+
+            return new ListingDto
+            {
+                ListingId = e.ListingId,
+                MemberId = e.MemberId,
+                CategoryId = e.CategoryId,
+                CategoryName = e.Category?.Name,
+                Title = e.Title,
+                Description = e.Description,
+                Year = e.Year,
+                Price = e.Price,
+                ListingType = e.ListingType,
+                ListingStatus = e.ListingStatus,
+                CreatedAt = e.CreatedAt,
+                SellerDisplayName = e.Member?.DisplayName,
+                SellerEmail = e.Member?.Email,
+                PrimaryImageUrl = primary,
+                ImageUrls = e.ListingImages.Select(i => i.Url).ToList(),
+                Brand = e.BatteryDetail?.Brand ?? e.EbikeDetail?.Brand,
+                Model = e.BatteryDetail?.Model ?? e.EbikeDetail?.Model,
+                Battery = e.BatteryDetail == null ? null : new BatteryDetailDto
+                {
+                    Brand = e.BatteryDetail.Brand,
+                    Model = e.BatteryDetail.Model
+                },
+                Ebike = e.EbikeDetail == null ? null : new EbikeDetailDto
+                {
+                    Brand = e.EbikeDetail.Brand,
+                    Model = e.EbikeDetail.Model
+                }
+            };
+        }
     }
 }
