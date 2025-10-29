@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DAL.Enums;
+using System;
 using System.Collections.Generic;
 
 namespace DAL.Models;
@@ -17,7 +18,8 @@ public partial class Listing
 
     public int? Year { get; set; }
 
-    public decimal? Price { get; set; }
+    public decimal Price { get; set; }
+    public decimal CommissionPrice { get; set; }
 
     public string? ListingType { get; set; }
 

@@ -1,6 +1,5 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
-using DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -21,337 +20,206 @@ namespace EVAndBatteryTradingAPI.Controllers
             _logger = logger;
         }
 
+        // ✅ Create Order
         [HttpPost]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateOrder([FromBody] CreateOrderRequest request)
+        public async Task<IActionResult> CreateOrder([FromBody] OrderCreateRequest request)
         {
             try
             {
-                if (request == null || request.ListingId <= 0 || request.BuyerId <= 0 || request.SellerId <= 0 || request.OrderAmount <= 0)
+                if (request == null)
                 {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid order data"
-                    });
+                    return BadRequest(new { success = false, message = "Request body is required." });
                 }
 
-                var order = new Order
-                {
-                    ListingId = request.ListingId,
-                    BuyerId = request.BuyerId,
-                    SellerId = request.SellerId,
-                    OrderAmount = request.OrderAmount,
-                    OrderStatus = "pending",
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                await _orderService.CreateOrder(order);
+                await _orderService.CreateOrder(request);
 
                 return Ok(new
                 {
                     success = true,
-                    data = new
-                    {
-                        orderId = order.OrderId,
-                        listingId = order.ListingId,
-                        buyerId = order.BuyerId,
-                        sellerId = order.SellerId,
-                        orderAmount = order.OrderAmount,
-                        orderStatus = order.OrderStatus,
-                        createdAt = order.CreatedAt
-                    },
                     message = "Order created successfully"
                 });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation error creating order");
+                return BadRequest(new { success = false, message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Business rule violation creating order");
+                return Conflict(new { success = false, message = ex.Message });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating order");
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Internal server error",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Internal server error", error = ex.Message });
             }
         }
 
-        [HttpGet("{orderId}")]
+        // ✅ Get Order by ID
+        [HttpGet("{orderId:int}")]
         public async Task<IActionResult> GetOrderById(int orderId)
         {
             try
             {
                 if (orderId <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid order ID"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid order ID." });
 
-                var orderResponse = await _orderService.GetOrderById(orderId);
+                var order = await _orderService.GetOrderById(orderId);
+                if (order == null)
+                    return NotFound(new { success = false, message = "Order not found." });
 
-                if (orderResponse == null)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "Order not found"
-                    });
-                }
-
-                return Ok(new
-                {
-                    success = true,
-                    data = orderResponse,
-                    message = "Order retrieved successfully"
-                });
+                return Ok(new { success = true, data = order, message = "Order retrieved successfully." });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving order {OrderId}", orderId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving order",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error retrieving order", error = ex.Message });
             }
         }
 
+        // ✅ Get All Orders
         [HttpGet]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetAllOrders()
         {
             try
             {
-                var ordersResponse = await _orderService.GetAllOrders();
+                var orders = await _orderService.GetAllOrders();
 
-                if (ordersResponse == null || ordersResponse.Count == 0)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "No orders found"
-                    });
-                }
+                if (orders.Count == 0)
+                    return NotFound(new { success = false, message = "No orders found." });
 
                 return Ok(new
                 {
                     success = true,
-                    data = ordersResponse,
-                    count = ordersResponse.Count,
-                    message = "Orders retrieved successfully"
+                    count = orders.Count,
+                    data = orders,
+                    message = "Orders retrieved successfully."
                 });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving all orders");
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving orders",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error retrieving orders", error = ex.Message });
             }
         }
 
-        [HttpGet("buyer/{buyerId}")]
+        // ✅ Get Orders by Buyer
+        [HttpGet("buyer/{buyerId:int}")]
         public async Task<IActionResult> GetOrdersByBuyerId(int buyerId)
         {
             try
             {
                 if (buyerId <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid buyer ID"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid buyer ID." });
 
-                var ordersResponse = await _orderService.GetOrdersByBuyerId(buyerId);
+                var orders = await _orderService.GetOrdersByBuyerId(buyerId);
 
-                if (ordersResponse == null || ordersResponse.Count == 0)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "No orders found for this buyer"
-                    });
-                }
+                if (!orders.Any())
+                    return NotFound(new { success = false, message = "No orders found for this buyer." });
 
                 return Ok(new
                 {
                     success = true,
-                    data = ordersResponse,
-                    count = ordersResponse.Count,
-                    message = "Orders retrieved successfully"
+                    count = orders.Count,
+                    data = orders,
+                    message = "Orders retrieved successfully."
                 });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving orders for buyer {BuyerId}", buyerId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving orders",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error retrieving buyer orders", error = ex.Message });
             }
         }
 
-        [HttpGet("seller/{sellerId}")]
+        // ✅ Get Orders by Seller
+        [HttpGet("seller/{sellerId:int}")]
         public async Task<IActionResult> GetOrdersBySellerId(int sellerId)
         {
             try
             {
                 if (sellerId <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid seller ID"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid seller ID." });
 
-                var ordersResponse = await _orderService.GetOrdersBySellerId(sellerId);
+                var orders = await _orderService.GetOrdersBySellerId(sellerId);
 
-                if (ordersResponse == null || ordersResponse.Count == 0)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "No orders found for this seller"
-                    });
-                }
+                if (!orders.Any())
+                    return NotFound(new { success = false, message = "No orders found for this seller." });
 
                 return Ok(new
                 {
                     success = true,
-                    data = ordersResponse,
-                    count = ordersResponse.Count,
-                    message = "Orders retrieved successfully"
+                    count = orders.Count,
+                    data = orders,
+                    message = "Orders retrieved successfully."
                 });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving orders for seller {SellerId}", sellerId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving orders",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error retrieving seller orders", error = ex.Message });
             }
         }
 
-        [HttpPut("{orderId}")]
-        public async Task<IActionResult> UpdateOrder(int orderId, [FromBody] UpdateOrderRequest request)
+        // ✅ Update Order
+        [HttpPut("{orderId:int}")]
+        public async Task<IActionResult> UpdateOrder(int orderId, [FromBody] OrderUpdateRequest request)
         {
             try
             {
                 if (orderId <= 0 || request == null)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid order ID or request"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid order ID or request body." });
 
-                var order = await _orderService.GetOrderById(orderId);
+                await _orderService.UpdateOrder(orderId, request);
 
-                if (order == null)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "Order not found"
-                    });
-                }
-
-                if (!string.IsNullOrEmpty(request.OrderStatus))
-                {
-                    order.OrderStatus = request.OrderStatus;
-                }
-                Order update = new Order
-                {
-                    OrderId = order.OrderId,
-                    ListingId = order.ListingId,
-                    BuyerId = order.BuyerId,
-                    SellerId = order.SellerId,
-                    OrderAmount = order.OrderAmount,
-                    OrderStatus = order.OrderStatus,
-                    CreatedAt = order.CreatedAt
-                };
-                await _orderService.UpdateOrder(update);
-
-                return Ok(new
-                {
-                    success = true,
-                    data = order,
-                    message = "Order updated successfully"
-                });
+                return Ok(new { success = true, message = "Order updated successfully." });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "Order not found for update (ID: {OrderId})", orderId);
+                return NotFound(new { success = false, message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Invalid update data for order {OrderId}", orderId);
+                return BadRequest(new { success = false, message = ex.Message });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating order {OrderId}", orderId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error updating order",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error updating order", error = ex.Message });
             }
         }
 
-        [HttpDelete("{orderId}")]
+        // ✅ Delete Order
+        [HttpDelete("{orderId:int}")]
         public async Task<IActionResult> DeleteOrder(int orderId)
         {
             try
             {
                 if (orderId <= 0)
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "Invalid order ID"
-                    });
-                }
-
-                var order = await _orderService.GetOrderById(orderId);
-
-                if (order == null)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "Order not found"
-                    });
-                }
+                    return BadRequest(new { success = false, message = "Invalid order ID." });
 
                 await _orderService.DeleteOrder(orderId);
 
-                return Ok(new
-                {
-                    success = true,
-                    message = "Order deleted successfully"
-                });
+                return Ok(new { success = true, message = "Order deleted successfully." });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "Attempt to delete non-existing order {OrderId}", orderId);
+                return NotFound(new { success = false, message = ex.Message });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting order {OrderId}", orderId);
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error deleting order",
-                    error = ex.Message
-                });
+                return StatusCode(500, new { success = false, message = "Error deleting order", error = ex.Message });
             }
         }
 
+        // ✅ Get Orders for Current User
         [HttpGet("my-orders")]
         public async Task<IActionResult> GetMyOrders()
         {
@@ -360,31 +228,23 @@ namespace EVAndBatteryTradingAPI.Controllers
                 var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
                 if (string.IsNullOrEmpty(userId) || !int.TryParse(userId, out int parsedUserId))
-                {
-                    return Unauthorized(new { success = false, message = "Invalid user" });
-                }
+                    return Unauthorized(new { success = false, message = "Invalid or missing user token." });
 
-                var buyerOrders = await _orderService.GetOrdersByBuyerId(parsedUserId);
+                var orders = await _orderService.GetOrdersByBuyerId(parsedUserId);
 
                 return Ok(new
                 {
                     success = true,
-                    data = buyerOrders,
-                    count = buyerOrders?.Count ?? 0,
-                    message = "Your orders retrieved successfully"
+                    count = orders.Count,
+                    data = orders,
+                    message = "Your orders retrieved successfully."
                 });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving user orders");
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving orders",
-                    error = ex.Message
-                });
+                _logger.LogError(ex, "Error retrieving current user's orders");
+                return StatusCode(500, new { success = false, message = "Error retrieving your orders", error = ex.Message });
             }
         }
     }
-
 }

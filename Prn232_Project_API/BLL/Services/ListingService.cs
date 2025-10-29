@@ -114,8 +114,8 @@ public class ListingService : IListingService
 
         if (req.Title != null) entity.Title = req.Title;
         if (req.Description != null) entity.Description = req.Description;
-        if (req.Year.HasValue) entity.Year = req.Year;
-        if (req.Price.HasValue) entity.Price = req.Price;
+        if (req.Year.HasValue && req.Year > 0) entity.Year = req.Year;
+        if (req.Price > 0) entity.Price = req.Price;
         if (req.ListingType != null) entity.ListingType = req.ListingType;
         if (req.ListingStatus != null) entity.ListingStatus = req.ListingStatus;
 

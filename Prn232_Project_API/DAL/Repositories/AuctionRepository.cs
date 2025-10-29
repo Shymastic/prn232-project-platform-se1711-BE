@@ -32,7 +32,7 @@ namespace DAL.Repositories
         public async Task<List<Auction>> GetActiveAuctions()
         {
             return await _context.Auctions
-                .Where(a => a.Status == "Active" && a.AuctionEnd > DateTime.UtcNow)
+                .Where(a => a.Status.Equals(1) && a.AuctionEnd > DateTime.UtcNow)
                 .ToListAsync();
         }
 

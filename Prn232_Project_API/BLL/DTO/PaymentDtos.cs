@@ -3,14 +3,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace BLL.DTO
 {
-    public class CreatePaymentRequest
+    public class PaymentCreateRequest
     {
         public int OrderId { get; set; }
         public decimal Amount { get; set; }
         public string? Provider { get; set; }
     }
 
-    public class UpdatePaymentRequest
+    public class PaymentUpdateRequest
     {
         public string? Status { get; set; }
         public string? ProviderRef { get; set; }

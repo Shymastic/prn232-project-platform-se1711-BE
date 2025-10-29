@@ -1,4 +1,5 @@
 ﻿using BLL.Interfaces;
+using DAL.Enums;
 using DAL.Interfaces;
 using DAL.Models;
 using Microsoft.Extensions.Logging;
@@ -38,11 +39,47 @@ namespace BLL.Services
             {
                 // Generate unique order code (timestamp-based)
                 string orderCode = GenerateOrderCode(orderId);
-
+                if (string.IsNullOrWhiteSpace(orderCode))
+                {
+                    throw new InvalidOperationException("Failed to generate order code.");
+                }
+                if (amount <= 0)
+                {
+                    throw new ArgumentException("Amount must be greater than zero.");
+                }
+                if (items == null || items.Count == 0)
+                {
+                    throw new ArgumentException("At least one item must be provided for the payment.");
+                }
+                if (string.IsNullOrWhiteSpace(cancelUrl) || string.IsNullOrWhiteSpace(returnUrl))
+                {
+                    throw new ArgumentException("Cancel and return URLs must be provided.");
+                }
+                if (description.Length > 255)
+                {
+                    throw new ArgumentException("Description is too long.");
+                }
+                if (await _paymentOSRepository.GetPayOSPaymentByOrderCode(orderCode) != null)
+                {
+                    throw new InvalidOperationException("A PayOS payment with this order code already exists.");
+                }
+                if (await _paymentRepository.GetPaymentsByOrderId(orderId) is { Count: > 100 })
+                {
+                    throw new InvalidOperationException("Too many payments exist for this order.");
+                }
+                var existingPayments = await _paymentRepository.GetPaymentsByOrderId(orderId);
+                if (existingPayments.Count > 0)
+                {
+                    throw new InvalidOperationException("A payment for this order already exists.");
+                }
+                if (description == null)
+                {
+                    description = $"Payment for order {orderId}";
+                }
                 // Create PaymentData for PayOS
                 var paymentData = new PaymentData(
                     orderCode: long.Parse(orderCode.Replace("ORD_", "").Split('_')[0]),
-                    amount: 1,
+                    amount: ((int)amount),
                     description: description,
                     items: items,
                     cancelUrl: cancelUrl,
@@ -145,7 +182,7 @@ namespace BLL.Services
         {
             try
             {
-                string orderCode = GenerateOrderCode((int)verifiedData.orderCode);
+                string orderCode = $"ORD_{verifiedData.orderCode}";
                 var payosPayment = await _paymentOSRepository.GetPayOSPaymentByOrderCode(orderCode);
 
                 if (payosPayment == null)
@@ -183,17 +220,32 @@ namespace BLL.Services
 
         public async Task<PayOSPayment?> GetPayOSPaymentByOrderCodeAsync(string orderCode)
         {
-            return await _paymentOSRepository.GetPayOSPaymentByOrderCode(orderCode);
+            var payOSPayment = await _paymentOSRepository.GetPayOSPaymentByOrderCode(orderCode);
+            if (payOSPayment == null)
+            {
+                _logger.LogInformation("No PayOS payment found for order code {OrderCode}", orderCode);
+            }
+            return payOSPayment;
         }
 
         public async Task<PayOSPayment?> GetPayOSPaymentByPaymentIdAsync(int paymentId)
         {
-            return await _paymentOSRepository.GetPayOSPaymentByPaymentId(paymentId);
+            var payOSPayment = await _paymentOSRepository.GetPayOSPaymentByPaymentId(paymentId);
+            if (payOSPayment == null)
+            {
+                _logger.LogInformation("No PayOS payment found for payment ID {PaymentId}", paymentId);
+            }
+            return payOSPayment;
         }
 
         public async Task<List<PayOSPayment>?> GetPayOSPaymentsByOrderIdAsync(int orderId)
         {
-            return await _paymentOSRepository.GetPayOSPaymentsByOrderId(orderId);
+            var payOSPayments = await _paymentOSRepository.GetPayOSPaymentsByOrderId(orderId);
+            if (payOSPayments == null || payOSPayments.Count == 0)
+            {
+                _logger.LogInformation("No PayOS payments found for order ID {OrderId}", orderId);
+            }
+            return payOSPayments;
         }
 
         public async Task<bool> UpdatePaymentStatusAsync(string orderCode, string status, DateTime? paidAt = null)
@@ -208,12 +260,20 @@ namespace BLL.Services
 
                 // Update related Payment status
                 if (payosPayment.Payment != null)
-                {
-                    payosPayment.Payment.Status = status;
+                { 
+                    PaymentStatus statusInt = status.ToUpper() switch
+                    {
+                        "PENDING" => PaymentStatus.Pending,
+                        "COMPLETED" => PaymentStatus.Completed,
+                        "FAILED" => PaymentStatus.Failed,
+                        "CANCELLED" => PaymentStatus.Cancelled,
+                        _ => payosPayment.Payment.Status
+                    };
+                    payosPayment.Payment.Status = statusInt;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 
-                payosPayment.PaidAt = paidAt ?? (status == "PAID" ? DateTime.UtcNow : null);
+                payosPayment.PaidAt = paidAt ?? (status == "Completed" ? DateTime.UtcNow : null);
                 payosPayment.UpdatedAt = DateTime.UtcNow;
 
                 await _paymentOSRepository.UpdatePayOSPayment(payosPayment);
@@ -247,18 +307,17 @@ namespace BLL.Services
 
         private string GenerateOrderCode(int orderId)
         {
-            var timestamp = DateTime.UtcNow.Ticks;
-            return $"ORD_{orderId}_{timestamp}";
+            // Simple and stable format
+            return $"ORD_{orderId}_{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
         }
 
         private long ExtractNumericOrderCode(string orderCode)
         {
-            // Extract numeric part from order code format: ORD_{OrderId}_{Timestamp}
+            // Extract numeric timestamp part safely
             var parts = orderCode.Split('_');
-            if (parts.Length >= 2 && long.TryParse(parts[1], out var numericCode))
-            {
-                return numericCode;
-            }
+            if (parts.Length >= 3 && long.TryParse(parts[2], out var timestamp))
+                return timestamp;
+
             throw new InvalidOperationException($"Invalid order code format: {orderCode}");
         }
 
@@ -274,7 +333,7 @@ namespace BLL.Services
                 // Update related Payment
                 if (payosPayment.Payment != null)
                 {
-                    payosPayment.Payment.Status = "PAID";
+                    payosPayment.Payment.Status = PaymentStatus.Completed;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 
@@ -285,6 +344,7 @@ namespace BLL.Services
                 // 2. Send confirmation email to customer
                 // 3. Trigger fulfillment process
                 // 4. Update inventory if applicable
+
             }
             catch (Exception ex)
             {
@@ -300,7 +360,7 @@ namespace BLL.Services
             {
                 if (payosPayment.Payment != null)
                 {
-                    payosPayment.Payment.Status = "FAILED";
+                    payosPayment.Payment.Status = PaymentStatus.Failed;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 
@@ -325,7 +385,7 @@ namespace BLL.Services
             {
                 if (payosPayment.Payment != null)
                 {
-                    payosPayment.Payment.Status = "CANCELLED";
+                    payosPayment.Payment.Status = PaymentStatus.Cancelled;
                     await _paymentRepository.UpdatePayment(payosPayment.Payment);
                 }
 

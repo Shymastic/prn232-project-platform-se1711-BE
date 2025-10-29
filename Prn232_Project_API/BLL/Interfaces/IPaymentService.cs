@@ -12,10 +12,10 @@ namespace BLL.Interfaces
 {
     public interface IPaymentService
     {
-        Task CreatePayment(Payment payment);
+        Task CreatePayment(PaymentCreateRequest payment);
         Task<PaymentResponse?> GetPaymentById(int paymentId);
-        Task<List<PaymentResponse>?> GetPaymentsByOrderId(int orderId);
-        Task UpdatePayment(Payment payment);
+        Task<List<PaymentResponse>> GetPaymentsByOrderId(int orderId);
+        Task UpdatePayment(int paymentId, PaymentUpdateRequest payment);
         Task DeletePayment(int paymentId);
     }
 }
