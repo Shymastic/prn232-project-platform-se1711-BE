@@ -35,6 +35,8 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAuctionRepository, AuctionRepository>();
 builder.Services.AddScoped<IAuctionService, AuctionService>();
 builder.Services.AddScoped<IBidRepository, BidRepository>();
+builder.Services.AddScoped<IBidService, BidService>();
+builder.Services.AddScoped<IPayOSPaymentRepository, PayOSPaymentRepository>();
 builder.Services.AddScoped<IPayOSPaymentService, PayOSPaymentService>();
 // Configure PayOS
 var payOSClientId = builder.Configuration["PayOS:ClientId"]

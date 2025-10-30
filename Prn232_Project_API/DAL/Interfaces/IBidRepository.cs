@@ -12,7 +12,10 @@ namespace DAL.Interfaces
         Task CreateBid(Bid bid);
         Task<Bid?> GetBidById(int bidId);
         Task<List<Bid>> GetBidsByAuctionId(int auctionId);
-        Task UpdateBid(Bid bid);
         Task DeleteBid(int bidId);
+        Task<List<Bid>> GetBidsByBidderId(int bidderId);
+        Task<Bid?> GetHighestBid(int auctionId);
+        Task<int> GetBidCountForAuction(int auctionId);
+
     }
 }
