@@ -235,7 +235,11 @@ app.MapGet("/api/info", () => Results.Ok(new
     {
         auth = "/api/auth",
         admin = "/api/admin",
+        auction = "/api/auction",
         listing = "/api/listing",
+        order = "/api/order",
+        payment = "/api/payment",
+        payos = "/api/payos",
         swagger = "/swagger"
     }
 }))

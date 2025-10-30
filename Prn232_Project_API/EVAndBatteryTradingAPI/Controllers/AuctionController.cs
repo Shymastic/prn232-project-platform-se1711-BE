@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace APIEVAndBatteryTradingAPI.Controllers
 {
     [ApiController]
-    [Route("api/auctions")]
+    [Route("api/auction")]
     public class AuctionsController : ControllerBase
     {
         private readonly IAuctionService _auctionService;

@@ -6,7 +6,7 @@ using System.Security.Claims;
 
 namespace EVAndBatteryTradingAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/order")]
     [ApiController]
     [Authorize]
     public class OrderController : ControllerBase
