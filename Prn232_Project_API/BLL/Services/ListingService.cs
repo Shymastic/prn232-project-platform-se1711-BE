@@ -1,5 +1,4 @@
-﻿// BLL/Services/ListingService.cs
-using BLL.DTO;
+﻿using BLL.DTO;
 using BLL.DTO.Listing;
 using BLL.Interfaces;
 using DAL;
@@ -66,21 +65,33 @@ namespace BLL.Services
             await _repo.AddAsync(listing);
             await _repo.SaveChangesAsync();
 
+            // Images
             var imgs = new List<(string Url, bool IsPrimary)>();
             if (!string.IsNullOrWhiteSpace(req.PrimaryImageUrl)) imgs.Add((req.PrimaryImageUrl!, true));
             if (req.ImageUrls != null)
                 imgs.AddRange(req.ImageUrls.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => (u, false)));
             if (imgs.Count > 0) await _repo.ReplaceImagesAsync(listing.ListingId, imgs);
 
+            // Sub-details (tối thiểu brand/model cho create chung)
             if (!string.IsNullOrWhiteSpace(req.Brand) || !string.IsNullOrWhiteSpace(req.Model))
             {
                 if (req.CategoryId == 1)
                 {
-                    _db.BatteryDetails.Add(new BatteryDetail { ListingId = listing.ListingId, Brand = req.Brand, Model = req.Model });
+                    _db.BatteryDetails.Add(new BatteryDetail
+                    {
+                        ListingId = listing.ListingId,
+                        Brand = req.Brand,
+                        Model = req.Model
+                    });
                 }
                 else if (req.CategoryId == 2)
                 {
-                    _db.EbikeDetails.Add(new EbikeDetail { ListingId = listing.ListingId, Brand = req.Brand, Model = req.Model });
+                    _db.EbikeDetails.Add(new EbikeDetail
+                    {
+                        ListingId = listing.ListingId,
+                        Brand = req.Brand,
+                        Model = req.Model
+                    });
                 }
             }
 
@@ -102,6 +113,7 @@ namespace BLL.Services
 
             _repo.Update(e);
 
+            // Replace images nếu cung cấp
             if (req.PrimaryImageUrl != null || req.ImageUrls != null)
             {
                 var imgs = new List<(string Url, bool IsPrimary)>();
@@ -111,18 +123,35 @@ namespace BLL.Services
                 await _repo.ReplaceImagesAsync(e.ListingId, imgs);
             }
 
-            if (req.Brand != null || req.Model != null)
+            // ===== Update full sub-details theo loại hiện có =====
+            if (e.BatteryDetail != null)
             {
-                if (e.BatteryDetail != null)
-                {
-                    e.BatteryDetail.Brand = req.Brand ?? e.BatteryDetail.Brand;
-                    e.BatteryDetail.Model = req.Model ?? e.BatteryDetail.Model;
-                }
-                else if (e.EbikeDetail != null)
-                {
-                    e.EbikeDetail.Brand = req.Brand ?? e.EbikeDetail.Brand;
-                    e.EbikeDetail.Model = req.Model ?? e.EbikeDetail.Model;
-                }
+                // chung
+                if (req.Brand != null) e.BatteryDetail.Brand = req.Brand;
+                if (req.Model != null) e.BatteryDetail.Model = req.Model;
+                if (req.Condition != null) e.BatteryDetail.Condition = req.Condition;
+                if (req.WeightKg.HasValue) e.BatteryDetail.WeightKg = req.WeightKg;
+
+                // battery-only
+                if (req.Voltage.HasValue) e.BatteryDetail.Voltage = req.Voltage;
+                if (req.CapacityWh.HasValue) e.BatteryDetail.CapacityWh = req.CapacityWh;
+                if (req.AgeYears.HasValue) e.BatteryDetail.AgeYears = req.AgeYears;
+            }
+            else if (e.EbikeDetail != null)
+            {
+                // chung
+                if (req.Brand != null) e.EbikeDetail.Brand = req.Brand;
+                if (req.Model != null) e.EbikeDetail.Model = req.Model;
+                if (req.Condition != null) e.EbikeDetail.Condition = req.Condition;
+                if (req.WeightKg.HasValue) e.EbikeDetail.WeightKg = req.WeightKg;
+
+                // ebike-only
+                if (req.MotorPowerW.HasValue) e.EbikeDetail.MotorPowerW = req.MotorPowerW;
+                if (req.BatteryVoltage.HasValue) e.EbikeDetail.BatteryVoltage = req.BatteryVoltage;
+                if (req.RangeKm.HasValue) e.EbikeDetail.RangeKm = req.RangeKm;
+                if (req.FrameSize != null) e.EbikeDetail.FrameSize = req.FrameSize;
+                if (req.MileageKm.HasValue) e.EbikeDetail.MileageKm = req.MileageKm;
+                if (req.YearOfManufacture.HasValue) e.EbikeDetail.YearOfManufacture = req.YearOfManufacture;
             }
 
             await _repo.SaveChangesAsync();
@@ -184,8 +213,12 @@ namespace BLL.Services
             {
                 ListingId = listing.ListingId,
                 Brand = req.Brand,
-                Model = req.Model
-                // Map thêm Voltage/CapacityWh/... nếu entity có
+                Model = req.Model,
+                Voltage = req.Voltage,
+                CapacityWh = req.CapacityWh,
+                WeightKg = req.WeightKg,
+                Condition = req.Condition,
+                AgeYears = req.AgeYears
             });
 
             var imgs = new List<(string Url, bool IsPrimary)>();
@@ -220,8 +253,15 @@ namespace BLL.Services
             {
                 ListingId = listing.ListingId,
                 Brand = req.Brand,
-                Model = req.Model
-                // Map thêm MotorPowerW/BatteryVoltage/... nếu entity có
+                Model = req.Model,
+                MotorPowerW = req.MotorPowerW,
+                BatteryVoltage = req.BatteryVoltage,
+                RangeKm = req.RangeKm,
+                FrameSize = req.FrameSize,
+                Condition = req.Condition,
+                MileageKm = req.MileageKm,
+                WeightKg = req.WeightKg,
+                YearOfManufacture = req.YearOfManufacture
             });
 
             var imgs = new List<(string Url, bool IsPrimary)>();
@@ -258,15 +298,29 @@ namespace BLL.Services
                 ImageUrls = e.ListingImages.Select(i => i.Url).ToList(),
                 Brand = e.BatteryDetail?.Brand ?? e.EbikeDetail?.Brand,
                 Model = e.BatteryDetail?.Model ?? e.EbikeDetail?.Model,
+
                 Battery = e.BatteryDetail == null ? null : new BatteryDetailDto
                 {
                     Brand = e.BatteryDetail.Brand,
-                    Model = e.BatteryDetail.Model
+                    Model = e.BatteryDetail.Model,
+                    Voltage = e.BatteryDetail.Voltage,
+                    CapacityWh = e.BatteryDetail.CapacityWh,
+                    WeightKg = e.BatteryDetail.WeightKg,
+                    Condition = e.BatteryDetail.Condition,
+                    AgeYears = e.BatteryDetail.AgeYears
                 },
                 Ebike = e.EbikeDetail == null ? null : new EbikeDetailDto
                 {
                     Brand = e.EbikeDetail.Brand,
-                    Model = e.EbikeDetail.Model
+                    Model = e.EbikeDetail.Model,
+                    MotorPowerW = e.EbikeDetail.MotorPowerW,
+                    BatteryVoltage = e.EbikeDetail.BatteryVoltage,
+                    RangeKm = e.EbikeDetail.RangeKm,
+                    FrameSize = e.EbikeDetail.FrameSize,
+                    Condition = e.EbikeDetail.Condition,
+                    MileageKm = e.EbikeDetail.MileageKm,
+                    WeightKg = e.EbikeDetail.WeightKg,
+                    YearOfManufacture = e.EbikeDetail.YearOfManufacture
                 }
             };
         }

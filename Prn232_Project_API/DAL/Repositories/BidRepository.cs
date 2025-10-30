@@ -30,13 +30,33 @@ namespace DAL.Repositories
         {
             return await GetByIdAsync(bidId);
         }
-        public Task<List<Bid>> GetBidsByAuctionId(int auctionId)
+
+        public async Task<int> GetBidCountForAuction(int auctionId)
         {
-            return _context.Bids.Where(b => b.AuctionId == auctionId).ToListAsync();
+            return await _context.Bids.CountAsync(b => b.AuctionId == auctionId);
         }
-        public async Task UpdateBid(Bid bid)
+
+        public async Task<List<Bid>> GetBidsByAuctionId(int auctionId)
         {
-            Update(bid);
+            return await _context.Bids.Where(b => b.AuctionId == auctionId).ToListAsync();
         }
+
+        public async Task<List<Bid>> GetBidsByBidderId(int bidderId)
+        {
+            return await _context.Bids.Where(b => b.BidderId == bidderId).ToListAsync();
+        }
+
+        public async Task<Bid?> GetHighestBid(int auctionId)
+        {
+            return await _context.Bids
+                .Where(b => b.AuctionId == auctionId)
+                .OrderByDescending(b => b.Amount)
+                .FirstOrDefaultAsync();
+        }
+        /*        public async Task UpdateBid(Bid bid)
+       {
+           Update(bid);
+       }*/
+
     }
 }

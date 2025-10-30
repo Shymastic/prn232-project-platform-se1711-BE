@@ -132,7 +132,7 @@ public class ListingsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = newId }, new { listingId = newId });
     }
 
-    //=================== 4) POST E-BIKE RIÊNG (+ alias /car nếu muốn) ====================
+    //=================== 4) POST E-BIKE RIÊNG ====================
 
     // POST: api/listings/ebike
     [HttpPost("ebike")]
@@ -146,15 +146,6 @@ public class ListingsController : ControllerBase
         var newId = await _service.CreateEbikeAsync(memberId, req);
         return CreatedAtAction(nameof(GetById), new { id = newId }, new { listingId = newId });
     }
-
-    // (Optional) Alias theo wording của bạn: "car" == "ebike"
-    // POST: api/listings/car
-    [HttpPost("car")]
-    [Authorize]
-    [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public Task<IActionResult> CreateCar([FromBody] CreateEbikeListingRequest req)
-        => CreateEbike(req);
 
     // ================= Helpers ==============
 
