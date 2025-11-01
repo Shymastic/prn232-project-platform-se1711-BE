@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace EVAndBatteryTradingAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/payment")]
     [ApiController]
     [Authorize]
     public class PaymentController : ControllerBase

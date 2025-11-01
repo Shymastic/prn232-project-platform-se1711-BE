@@ -9,14 +9,11 @@ namespace BLL.DTO
     public class AuctionResponse
     {
         public int Id { get; set; }
-        public int ListingId { get; set; }
-        public string Title { get; set; } = null!;
-        public string Description { get; set; } = string.Empty;
+        public required ListingInfoDto Listing { get; set; }
         public decimal StartingPrice { get; set; }
-        public string ListingType { get; set; } = null!;
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
-        public int SellerId { get; set; }
+        public required MemberInfoDto Seller { get; set; }
     }
     public class AuctionCreateRequest
     {

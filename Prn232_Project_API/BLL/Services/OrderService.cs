@@ -14,13 +14,22 @@ namespace BLL.Services
     public class OrderService : IOrderService
     {
         private readonly IOrderRepository _orderRepository;
+        private readonly IListingRepository _listingRepository;
+        private readonly IMemberRepository _memberRepository;
         private readonly ILogger<OrderService> _logger;
 
-        public OrderService(IOrderRepository orderRepository, ILogger<OrderService> logger)
+        public OrderService(
+            IOrderRepository orderRepository,
+            IListingRepository listingRepository,
+            IMemberRepository memberRepository,
+            ILogger<OrderService> logger)
         {
             _orderRepository = orderRepository;
+            _listingRepository = listingRepository;
+            _memberRepository = memberRepository;
             _logger = logger;
         }
+
         public async Task CreateOrder(OrderCreateRequest request)
         {
             if (request.OrderAmount <= 0)
@@ -78,7 +87,9 @@ namespace BLL.Services
         public async Task<OrderResponse?> GetOrderById(int orderId)
         {
             var order = await _orderRepository.GetOrderById(orderId);
-            return order == null ? null : MapToResponse(order);
+            if (order == null) return null;
+
+            return await MapToResponseAsync(order);
         }
 
         public async Task<List<OrderResponse>> GetAllOrders()
@@ -90,7 +101,12 @@ namespace BLL.Services
                 return new List<OrderResponse>();
             }
 
-            return orders.Select(MapToResponse).ToList();
+            var responses = new List<OrderResponse>();
+            foreach (var order in orders)
+            {
+                responses.Add(await MapToResponseAsync(order));
+            }
+            return responses;
         }
 
         public async Task<List<OrderResponse>> GetOrdersByBuyerId(int buyerId)
@@ -102,7 +118,12 @@ namespace BLL.Services
                 return new List<OrderResponse>();
             }
 
-            return orders.Select(MapToResponse).ToList();
+            var responses = new List<OrderResponse>();
+            foreach (var order in orders)
+            {
+                responses.Add(await MapToResponseAsync(order));
+            }
+            return responses;
         }
 
         public async Task<List<OrderResponse>> GetOrdersBySellerId(int sellerId)
@@ -114,7 +135,12 @@ namespace BLL.Services
                 return new List<OrderResponse>();
             }
 
-            return orders.Select(MapToResponse).ToList();
+            var responses = new List<OrderResponse>();
+            foreach (var order in orders)
+            {
+                responses.Add(await MapToResponseAsync(order));
+            }
+            return responses;
         }
 
         public async Task UpdateOrder(int orderId, OrderUpdateRequest request)
@@ -144,18 +170,41 @@ namespace BLL.Services
                 existingOrder.Status = statusState;
             }
 
-                await _orderRepository.UpdateOrder(existingOrder);
+            await _orderRepository.UpdateOrder(existingOrder);
             _logger.LogInformation("Order updated successfully (ID: {OrderId})", orderId);
         }
 
-        private static OrderResponse MapToResponse(Order order)
+        private async Task<OrderResponse> MapToResponseAsync(Order order)
         {
+            // Fetch related entities
+            var listing = await _listingRepository.GetByIdAsync(order.ListingId);
+            var buyer = await _memberRepository.GetByIdAsync(order.BuyerId);
+            var seller = await _memberRepository.GetByIdAsync(order.SellerId);
+
             return new OrderResponse
             {
                 OrderId = order.OrderId,
-                ListingId = order.ListingId,
-                BuyerId = order.BuyerId,
-                SellerId = order.SellerId,
+                Listing = listing != null ? new ListingInfoDto
+                {
+                    ListingId = listing.ListingId,
+                    Title = listing.Title,
+                    Description = listing.Description,
+                    Price = listing.Price
+                } : new ListingInfoDto { ListingId = order.ListingId },
+                Buyer = buyer != null ? new MemberInfoDto
+                {
+                    MemberId = buyer.MemberId,
+                    DisplayName = buyer.DisplayName,
+                    Email = buyer.Email,
+                    Phone = buyer.Phone,
+                } : new MemberInfoDto { MemberId = order.BuyerId },
+                Seller = seller != null ? new MemberInfoDto
+                {
+                    MemberId = seller.MemberId,
+                    DisplayName = seller.DisplayName,
+                    Email = seller.Email,
+                    Phone = seller.Phone,
+                } : new MemberInfoDto { MemberId = order.SellerId },
                 OrderAmount = order.OrderAmount,
                 OrderStatus = order.Status.ToString(),
                 CreatedAt = order.CreatedAt

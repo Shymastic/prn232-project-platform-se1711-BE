@@ -7,13 +7,13 @@ using System.Threading.Tasks;
 namespace APIEVAndBatteryTradingAPI.Controllers
 {
     [ApiController]
-    [Route("api/auctions")]
-    public class AuctionsController : ControllerBase
+    [Route("api/auction")]
+    public class AuctionController : ControllerBase
     {
         private readonly IAuctionService _auctionService;
         private readonly IBidService _bidService;
 
-        public AuctionsController(IAuctionService auctionService, IBidService bidService)
+        public AuctionController(IAuctionService auctionService, IBidService bidService)
         {
             _auctionService = auctionService;
             _bidService = bidService;
@@ -164,12 +164,12 @@ namespace APIEVAndBatteryTradingAPI.Controllers
     }
 
     [ApiController]
-    [Route("api/bids")]
-    public class BidsController : ControllerBase
+    [Route("api/bid")]
+    public class BidController : ControllerBase
     {
         private readonly IBidService _bidService;
 
-        public BidsController(IBidService bidService)
+        public BidController(IBidService bidService)
         {
             _bidService = bidService;
         }
