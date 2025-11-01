@@ -15,7 +15,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Add DbContext
 builder.Services.AddDbContext<VehicleBatteryMarketDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-
+// Add SignalR
+builder.Services.AddSignalR();
 // Register Generic Repository
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
@@ -35,7 +36,7 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAuctionRepository, AuctionRepository>();
 builder.Services.AddScoped<IAuctionService, AuctionService>();
 builder.Services.AddScoped<IBidRepository, BidRepository>();
-//builder.Services.AddScoped<IBidService, BidService>();
+builder.Services.AddScoped<IBidService, BidService>();
 builder.Services.AddScoped<IPayOSPaymentRepository, PayOSPaymentRepository>();
 builder.Services.AddScoped<IPayOSPaymentService, PayOSPaymentService>();
 // Configure PayOS
