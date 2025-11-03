@@ -10,10 +10,10 @@ namespace BLL.Interfaces
 {
     public interface IAuctionService
     {
-        Task CreateAuction(AuctionCreateRequest auction);
+        Task<AuctionResponse> CreateAuction(AuctionCreateRequest auction);
         Task<AuctionResponse?> GetAuctionById(int auctionId);
         Task<List<AuctionResponse>> GetAuctionsBySellerId(int sellerId);
-        Task UpdateAuction(AuctionUpdateRequest auction);
+        Task<AuctionResponse> UpdateAuction(AuctionUpdateRequest auction);
         Task DeleteAuction(int auctionId);
         Task<List<AuctionResponse>> GetAllAuctions();
         Task<List<AuctionResponse>> GetActiveAuctions();

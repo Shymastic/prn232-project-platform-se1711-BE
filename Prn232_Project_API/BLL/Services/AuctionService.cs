@@ -26,7 +26,7 @@ namespace BLL.Services
             _memberRepository = memberRepository;
         }
 
-        public async Task CreateAuction(AuctionCreateRequest auction)
+        public async Task<AuctionResponse> CreateAuction(AuctionCreateRequest auction)
         {
             if (auction.EndDate <= auction.StartDate)
             {
@@ -81,6 +81,8 @@ namespace BLL.Services
                 AuctionEnd = auction.EndDate,
             };
             await _auctionRepository.CreateAuction(auctionEntity);
+            var result = await _auctionRepository.GetAuctionById(auctionEntity.AuctionId);
+            return await MapToResponseAsync(result!);
         }
 
         public async Task DeleteAuction(int auctionId)
@@ -149,7 +151,7 @@ namespace BLL.Services
             return responses;
         }
 
-        public async Task UpdateAuction(AuctionUpdateRequest update)
+        public async Task<AuctionResponse> UpdateAuction(AuctionUpdateRequest update)
         {
             var auction = await _auctionRepository.GetAuctionById(update.Id);
             if (auction == null)
@@ -181,6 +183,8 @@ namespace BLL.Services
             auction.AuctionEnd = update.EndDate;
             var auctionEntity = auction;
             await _auctionRepository.UpdateAuction(auctionEntity);
+            var result = await _auctionRepository.GetAuctionById(update.Id);
+            return await MapToResponseAsync(result!);
         }
 
         private async Task<AuctionResponse> MapToResponseAsync(Auction auction)

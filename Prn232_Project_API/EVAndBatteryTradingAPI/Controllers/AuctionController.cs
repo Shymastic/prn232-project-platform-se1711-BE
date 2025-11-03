@@ -25,11 +25,20 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             try
             {
                 var auctions = await _auctionService.GetAllAuctions();
-                return Ok(auctions);
+                return Ok(new
+                {
+                    success = true,
+                    message = "Auctions retrieved successfully",
+                    data = auctions
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -39,11 +48,20 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             try
             {
                 var auctions = await _auctionService.GetActiveAuctions();
-                return Ok(auctions);
+                return Ok(new
+                {
+                    success = true,
+                    message = "Active auctions retrieved successfully",
+                    data = auctions
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -55,13 +73,26 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 var auction = await _auctionService.GetAuctionById(id);
                 if (auction == null)
                 {
-                    return NotFound(new { error = "Auction not found" });
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "Auction not found"
+                    });
                 }
-                return Ok(auction);
+                return Ok(new
+                {
+                    success = true,
+                    message = "Auction retrieved successfully",
+                    data = auction
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -71,11 +102,19 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             try
             {
                 await _auctionService.CreateAuction(request);
-                return Ok(new { message = "Auction created successfully" });
+                return Ok(new
+                {
+                    success = true,
+                    message = "Auction created successfully"
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -86,14 +125,26 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             {
                 if (id != request.Id)
                 {
-                    return BadRequest(new { error = "ID mismatch" });
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "ID mismatch"
+                    });
                 }
                 await _auctionService.UpdateAuction(request);
-                return Ok(new { message = "Auction updated successfully" });
+                return Ok(new
+                {
+                    success = true,
+                    message = "Auction updated successfully"
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -103,11 +154,19 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             try
             {
                 await _auctionService.DeleteAuction(id);
-                return Ok(new { message = "Auction deleted successfully" });
+                return Ok(new
+                {
+                    success = true,
+                    message = "Auction deleted successfully"
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -119,14 +178,27 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             {
                 if (auctionId != request.AuctionId)
                 {
-                    return BadRequest(new { error = "Auction ID mismatch" });
+                    return BadRequest(new
+                    {
+                        success = false,
+                        message = "Auction ID mismatch"
+                    });
                 }
                 var bid = await _bidService.PlaceBid(request);
-                return Ok(bid);
+                return Ok(new
+                {
+                    success = true,
+                    message = "Bid placed successfully",
+                    data = bid
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -136,11 +208,20 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             try
             {
                 var bids = await _bidService.GetBidsByAuctionId(auctionId);
-                return Ok(bids);
+                return Ok(new
+                {
+                    success = true,
+                    message = "Bids retrieved successfully",
+                    data = bids
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
 
@@ -152,13 +233,26 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 var bid = await _bidService.GetHighestBid(auctionId);
                 if (bid == null)
                 {
-                    return NotFound(new { error = "No bids found for this auction" });
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "No bids found for this auction"
+                    });
                 }
-                return Ok(bid);
+                return Ok(new
+                {
+                    success = true,
+                    message = "Highest bid retrieved successfully",
+                    data = bid
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
     }
@@ -180,11 +274,20 @@ namespace APIEVAndBatteryTradingAPI.Controllers
             try
             {
                 var bids = await _bidService.GetBidsByBidderId(bidderId);
-                return Ok(bids);
+                return Ok(new
+                {
+                    success = true,
+                    message = "Bids retrieved successfully",
+                    data = bids
+                });
             }
             catch (Exception ex)
             {
-                return BadRequest(new { error = ex.Message });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
         }
     }

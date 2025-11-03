@@ -22,7 +22,7 @@ namespace BLL.Services
             _logger = logger;
         }
 
-        public async Task CreatePayment(PaymentCreateRequest request)
+        public async Task<PaymentResponse> CreatePayment(PaymentCreateRequest request)
         {
             if (request.Amount <= 0)
                 throw new ArgumentException("Amount must be greater than zero.");
@@ -43,7 +43,9 @@ namespace BLL.Services
             };
 
             await _paymentRepository.CreatePayment(payment);
+            var response = await _paymentRepository.GetPaymentById(payment.PaymentId);
             _logger.LogInformation("Payment created for OrderId: {OrderId}, Amount: {Amount}", request.OrderId, request.Amount);
+            return MapToResponse(response!);
         }
 
         public async Task DeletePayment(int paymentId)
@@ -68,7 +70,7 @@ namespace BLL.Services
             return payments?.Select(MapToResponse).ToList() ?? new List<PaymentResponse>();
         }
 
-        public async Task UpdatePayment(int paymentId, PaymentUpdateRequest request)
+        public async Task<PaymentResponse> UpdatePayment(int paymentId, PaymentUpdateRequest request)
         {
             var existingPayment = await _paymentRepository.GetPaymentById(paymentId);
             if (existingPayment == null)
@@ -92,6 +94,8 @@ namespace BLL.Services
 
             await _paymentRepository.UpdatePayment(existingPayment);
             _logger.LogInformation("Payment updated (ID: {PaymentId})", paymentId);
+            var response = await _paymentRepository.GetPaymentById(paymentId);
+            return MapToResponse(response!);
         }
 
         private static PaymentResponse MapToResponse(Payment payment)
