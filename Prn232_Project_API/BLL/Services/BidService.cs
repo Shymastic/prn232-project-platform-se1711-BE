@@ -55,10 +55,10 @@ namespace BLL.Services
             }
 
             // Validate bidder is not the seller
-/*            if (bidderId == auction.Listing.MemberId)
+            if (bidderId == auction.Listing.MemberId)
             {
                 throw new Exception("Seller cannot bid on their own auction.");
-            }*/
+            }
 
             // Validate bid amount
             var minAcceptableAmount = Math.Max(auction.CurrentPrice ?? auction.StartPrice, auction.StartPrice) + 1;
