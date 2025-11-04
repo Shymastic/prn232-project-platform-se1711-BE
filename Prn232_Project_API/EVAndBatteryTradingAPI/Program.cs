@@ -1,6 +1,7 @@
 ﻿using BLL.Interfaces;
 using BLL.Services;
 using DAL;
+using BLL.Hubs;
 using DAL.Interfaces;
 using DAL.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -170,6 +171,9 @@ builder.Services.AddResponseCompression(options =>
 // Add Response Caching
 builder.Services.AddResponseCaching();
 
+// Background services
+builder.Services.AddHostedService<EVAndBatteryTradingAPI.Services.AuctionStatusUpdater>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
@@ -213,6 +217,9 @@ app.UseAuthorization();
 
 // Map Controllers
 app.MapControllers();
+
+// Map SignalR hubs
+app.MapHub<AuctionHub>("/hubs/auction");
 
 // Health check endpoint
 app.MapGet("/health", () => Results.Ok(new

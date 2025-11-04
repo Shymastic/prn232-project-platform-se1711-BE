@@ -28,10 +28,10 @@ namespace BLL.Services
             _hubContext = hubContext;
         }
 
-        public async Task<BidResponse> PlaceBid(BidCreateRequest request)
+        public async Task<BidResponse> PlaceBid(int auctionId, BidCreateRequest request, int bidderId)
         {
             // Get auction with current bids
-            var auction = await _auctionRepository.GetAuctionById(request.AuctionId);
+            var auction = await _auctionRepository.GetAuctionById(auctionId);
             if (auction == null)
             {
                 throw new Exception("Auction not found.");
@@ -55,64 +55,36 @@ namespace BLL.Services
             }
 
             // Validate bidder is not the seller
-            if (request.BidderId == auction.Listing.MemberId)
+/*            if (bidderId == auction.Listing.MemberId)
             {
                 throw new Exception("Seller cannot bid on their own auction.");
-            }
+            }*/
 
             // Validate bid amount
-            if (request.Amount <= 0)
+            var minAcceptableAmount = Math.Max(auction.CurrentPrice ?? auction.StartPrice, auction.StartPrice) + 1;
+            if (request.Amount < minAcceptableAmount)
             {
-                throw new Exception("Bid amount must be greater than zero.");
+                throw new Exception($"Bid amount must be greater than or equal to {minAcceptableAmount}.");
             }
 
-            // Get current highest bid
-            var currentHighestBid = auction.CurrentPrice ?? auction.StartPrice;
-
-            // Minimum bid increment (e.g., 1% or a fixed amount)
-            var minimumBid = currentHighestBid + (currentHighestBid * 0.01m);
-
-            if (request.Amount <= currentHighestBid)
-            {
-                throw new Exception($"Bid must be higher than current price of {currentHighestBid:C}.");
-            }
-
-            if (request.Amount < minimumBid)
-            {
-                throw new Exception($"Bid must be at least {minimumBid:C}.");
-            }
-
-            // Check if bidder is already the highest bidder
-            if (auction.CurrentWinnerId == request.BidderId)
-            {
-                throw new Exception("You are already the highest bidder.");
-            }
-
-            // Create bid entity
             var bid = new Bid
             {
-                AuctionId = request.AuctionId,
-                BidderId = request.BidderId,
+                AuctionId = auctionId,
+                BidderId = bidderId,
                 Amount = request.Amount,
                 CreatedAt = DateTime.UtcNow
             };
 
-            // Save bid
-            await _bidRepository.CreateBid(bid);
+            var createdBid = await _bidRepository.CreateBid(bid);
 
-            // Update auction current price and winner
-            auction.CurrentPrice = request.Amount;
-            auction.CurrentWinnerId = request.BidderId;
-            await _auctionRepository.UpdateAuction(auction);
-
-            // Prepare response
             var response = new BidResponse
             {
-                BidId = bid.BidId,
-                AuctionId = bid.AuctionId,
-                BidderId = bid.BidderId,
-                Amount = bid.Amount,
-                CreatedAt = bid.CreatedAt ?? DateTime.UtcNow
+                BidId = createdBid.BidId,
+                AuctionId = createdBid.AuctionId,
+                BidderId = createdBid.BidderId,
+                BidderName = createdBid.Bidder?.DisplayName ?? "Unknown",
+                Amount = createdBid.Amount,
+                CreatedAt = createdBid.CreatedAt ?? DateTime.UtcNow
             };
 
             // Send real-time update via SignalR
@@ -121,10 +93,39 @@ namespace BLL.Services
             return response;
         }
 
-        public async Task<List<BidResponse>> GetBidsByAuctionId(int auctionId)
+        // public async Task<List<BidResponse>> GetBidsByAuctionId(int auctionId)
+        // {
+        //     var bids = await _bidRepository.GetBidsByAuctionId(auctionId);
+        //     return bids.Select(b => new BidResponse
+        //     {
+        //         BidId = b.BidId,
+        //         AuctionId = b.AuctionId,
+        //         BidderId = b.BidderId,
+        //         BidderName = b.Bidder?.DisplayName ?? "Unknown",
+        //         Amount = b.Amount,
+        //         CreatedAt = b.CreatedAt ?? DateTime.UtcNow
+        //     }).OrderByDescending(b => b.Amount).ToList();
+        // }
+
+        // public async Task<List<BidResponse>> GetBidsByBidderId(int bidderId)
+        // {
+        //     var bids = await _bidRepository.GetBidsByBidderId(bidderId);
+        //     return bids.Select(b => new BidResponse
+        //     {
+        //         BidId = b.BidId,
+        //         AuctionId = b.AuctionId,
+        //         BidderId = b.BidderId,
+        //         Amount = b.Amount,
+        //         CreatedAt = b.CreatedAt ?? DateTime.UtcNow
+        //     }).OrderByDescending(b => b.CreatedAt).ToList();
+        // }
+
+        public async Task<PagedResult<BidResponse>> GetBidsByAuctionId(int auctionId, int page, int pageSize, string? sortBy, string? sortDir)
         {
-            var bids = await _bidRepository.GetBidsByAuctionId(auctionId);
-            return bids.Select(b => new BidResponse
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+            var (items, total) = await _bidRepository.GetByAuctionAsync(auctionId, page, pageSize, sortBy ?? "createdAt", (sortDir ?? "desc").Equals("asc", StringComparison.OrdinalIgnoreCase));
+            var mapped = items.Select(b => new BidResponse
             {
                 BidId = b.BidId,
                 AuctionId = b.AuctionId,
@@ -132,20 +133,37 @@ namespace BLL.Services
                 BidderName = b.Bidder?.DisplayName ?? "Unknown",
                 Amount = b.Amount,
                 CreatedAt = b.CreatedAt ?? DateTime.UtcNow
-            }).OrderByDescending(b => b.Amount).ToList();
+            }).ToList();
+            return new PagedResult<BidResponse>
+            {
+                Items = mapped,
+                TotalItems = total,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
-        public async Task<List<BidResponse>> GetBidsByBidderId(int bidderId)
+        public async Task<PagedResult<BidResponse>> GetBidsByBidderId(int bidderId, int? auctionId, int page, int pageSize, string? sortBy, string? sortDir)
         {
-            var bids = await _bidRepository.GetBidsByBidderId(bidderId);
-            return bids.Select(b => new BidResponse
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+            var (items, total) = await _bidRepository.GetByBidderAsync(bidderId, auctionId, page, pageSize, sortBy ?? "createdAt", (sortDir ?? "desc").Equals("asc", StringComparison.OrdinalIgnoreCase));
+            var mapped = items.Select(b => new BidResponse
             {
                 BidId = b.BidId,
                 AuctionId = b.AuctionId,
                 BidderId = b.BidderId,
+                BidderName = b.Bidder?.DisplayName ?? "Unknown",
                 Amount = b.Amount,
                 CreatedAt = b.CreatedAt ?? DateTime.UtcNow
-            }).OrderByDescending(b => b.CreatedAt).ToList();
+            }).ToList();
+            return new PagedResult<BidResponse>
+            {
+                Items = mapped,
+                TotalItems = total,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
         public async Task<BidResponse?> GetHighestBid(int auctionId)
@@ -166,17 +184,7 @@ namespace BLL.Services
 
         private async Task NotifyNewBid(int auctionId, BidResponse bid)
         {
-            // Notify all clients watching this auction
-            await _hubContext.Clients.Group($"auction_{auctionId}")
-                .SendAsync("ReceiveNewBid", new
-                {
-                    auctionId,
-                    bidId = bid.BidId,
-                    bidderId = bid.BidderId,
-                    bidderName = bid.BidderName,
-                    amount = bid.Amount,
-                    timestamp = bid.CreatedAt
-                });
+            await _hubContext.Clients.Group($"auction_{auctionId}").SendAsync("ReceiveBid", bid);
         }
     }
 }

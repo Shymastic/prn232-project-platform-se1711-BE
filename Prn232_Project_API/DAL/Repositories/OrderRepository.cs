@@ -15,9 +15,11 @@ namespace DAL.Repositories
         {
         }
 
-        public async Task CreateOrder(Order order)
+        public async Task<Order> CreateOrder(Order order)
         {
             await AddAsync(order);
+            await _context.SaveChangesAsync();
+            return order;
         }
 
         public async Task DeleteOrder(int orderId)
@@ -26,6 +28,7 @@ namespace DAL.Repositories
             if (order != null)
             {
                 Remove(order);
+                await _context.SaveChangesAsync();
             }
         }
 
@@ -43,14 +46,64 @@ namespace DAL.Repositories
             return _context.Orders.Where(o => o.SellerId == sellerId).ToListAsync();
         }
 
-        public async Task UpdateOrder(Order order)
+        public async Task<Order> UpdateOrder(Order order)
         {
             Update(order);
+            await _context.SaveChangesAsync();
+            return order;
         }
 
         public async Task<List<Order>> GetAllOrders()
         {
             return await _context.Orders.ToListAsync();
+        }
+
+        public async Task<(IReadOnlyList<Order> Items, int Total)> GetAllAsync(int page, int pageSize, string sortBy, bool asc)
+        {
+            var q = _context.Orders.AsNoTracking();
+            var total = await q.CountAsync();
+            (string sb, bool ascending) = ((sortBy ?? "createdAt").ToLower(), asc);
+            q = (sb, ascending) switch
+            {
+                ("amount", true) => q.OrderBy(o => o.OrderAmount).ThenBy(o => o.OrderId),
+                ("amount", false) => q.OrderByDescending(o => o.OrderAmount).ThenByDescending(o => o.OrderId),
+                ("createdat", true) => q.OrderBy(o => o.CreatedAt).ThenBy(o => o.OrderId),
+                _ => q.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.OrderId)
+            };
+            var items = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return (items, total);
+        }
+
+        public async Task<(IReadOnlyList<Order> Items, int Total)> GetByBuyerAsync(int buyerId, int page, int pageSize, string sortBy, bool asc)
+        {
+            var q = _context.Orders.AsNoTracking().Where(o => o.BuyerId == buyerId);
+            var total = await q.CountAsync();
+            (string sb, bool ascending) = ((sortBy ?? "createdAt").ToLower(), asc);
+            q = (sb, ascending) switch
+            {
+                ("amount", true) => q.OrderBy(o => o.OrderAmount).ThenBy(o => o.OrderId),
+                ("amount", false) => q.OrderByDescending(o => o.OrderAmount).ThenByDescending(o => o.OrderId),
+                ("createdat", true) => q.OrderBy(o => o.CreatedAt).ThenBy(o => o.OrderId),
+                _ => q.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.OrderId)
+            };
+            var items = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return (items, total);
+        }
+
+        public async Task<(IReadOnlyList<Order> Items, int Total)> GetBySellerAsync(int sellerId, int page, int pageSize, string sortBy, bool asc)
+        {
+            var q = _context.Orders.AsNoTracking().Where(o => o.SellerId == sellerId);
+            var total = await q.CountAsync();
+            (string sb, bool ascending) = ((sortBy ?? "createdAt").ToLower(), asc);
+            q = (sb, ascending) switch
+            {
+                ("amount", true) => q.OrderBy(o => o.OrderAmount).ThenBy(o => o.OrderId),
+                ("amount", false) => q.OrderByDescending(o => o.OrderAmount).ThenByDescending(o => o.OrderId),
+                ("createdat", true) => q.OrderBy(o => o.CreatedAt).ThenBy(o => o.OrderId),
+                _ => q.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.OrderId)
+            };
+            var items = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return (items, total);
         }
     }
 }

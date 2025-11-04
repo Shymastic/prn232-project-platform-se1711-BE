@@ -9,13 +9,16 @@ namespace DAL.Interfaces
 {
     public interface IOrderRepository
     {
-        Task CreateOrder(Order order);
+        Task<Order> CreateOrder(Order order);
         Task<Order?> GetOrderById(int orderId);
         Task<List<Order>> GetOrdersByBuyerId(int buyerId);
         Task<List<Order>> GetOrdersBySellerId(int sellerId);
-        Task UpdateOrder(Order order);
+        Task<Order> UpdateOrder(Order order);
         Task DeleteOrder(int orderId);
         Task<List<Order>> GetAllOrders();
-
+        // Paged variants
+        Task<(IReadOnlyList<Order> Items, int Total)> GetAllAsync(int page, int pageSize, string sortBy, bool asc);
+        Task<(IReadOnlyList<Order> Items, int Total)> GetByBuyerAsync(int buyerId, int page, int pageSize, string sortBy, bool asc);
+        Task<(IReadOnlyList<Order> Items, int Total)> GetBySellerAsync(int sellerId, int page, int pageSize, string sortBy, bool asc);
     }
 }

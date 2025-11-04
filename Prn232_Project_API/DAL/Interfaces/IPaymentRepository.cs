@@ -9,10 +9,10 @@ namespace DAL.Interfaces
 {
     public interface IPaymentRepository
     {
-        Task CreatePayment(Payment payment);
+        Task<Payment> CreatePayment(Payment payment);
         Task<Payment?> GetPaymentById(int paymentId);
         Task<List<Payment>?> GetPaymentsByOrderId(int orderId);
-        Task UpdatePayment(Payment payment);
+        Task<Payment> UpdatePayment(Payment payment);
         Task DeletePayment(int paymentId);
         Task<List<Payment>?> GetAllPayments(); 
 

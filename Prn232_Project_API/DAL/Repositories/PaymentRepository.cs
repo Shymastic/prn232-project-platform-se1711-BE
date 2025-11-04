@@ -15,9 +15,11 @@ namespace DAL.Repositories
         }
 
         // Payment methods
-        public async Task CreatePayment(Payment payment)
+        public async Task<Payment> CreatePayment(Payment payment)
         {
             await AddAsync(payment);
+            await _context.SaveChangesAsync();
+            return payment;
         }
 
         public async Task DeletePayment(int paymentId)
@@ -26,6 +28,7 @@ namespace DAL.Repositories
             if (payment != null)
             {
                 Remove(payment);
+                await _context.SaveChangesAsync();
             }
         }
 
@@ -44,9 +47,11 @@ namespace DAL.Repositories
             return await _context.Payments.Where(x => x.OrderId == orderId).ToListAsync();
         }
 
-        public async Task UpdatePayment(Payment payment)
+        public async Task<Payment> UpdatePayment(Payment payment)
         {
             Update(payment);
+            await _context.SaveChangesAsync();
+            return payment;
         }
 
 

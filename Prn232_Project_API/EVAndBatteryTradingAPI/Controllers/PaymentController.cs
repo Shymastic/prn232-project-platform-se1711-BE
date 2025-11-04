@@ -31,9 +31,13 @@ namespace EVAndBatteryTradingAPI.Controllers
                 if (request == null || request.OrderId <= 0 || request.Amount <= 0)
                     return BadRequest(new { success = false, message = "Invalid order ID or amount" });
 
-                await _paymentService.CreatePayment(request);
+                var payment = await _paymentService.CreatePayment(request);
 
-                return Ok(new { success = true, message = "Payment created successfully" });
+                return CreatedAtAction(
+                    nameof(GetPaymentById),
+                    new { paymentId = payment.PaymentId },
+                    new { success = true, message = "Payment created successfully", data = payment }
+                );
             }
             catch (ArgumentException ex)
             {
@@ -65,7 +69,7 @@ namespace EVAndBatteryTradingAPI.Controllers
                 if (payment == null)
                     return NotFound(new { success = false, message = "Payment not found" });
 
-                return Ok(new { success = true, data = payment, message = "Payment retrieved successfully" });
+                return Ok(new { success = true, message = "Payment retrieved successfully", data = payment });
             }
             catch (Exception ex)
             {
@@ -85,14 +89,14 @@ namespace EVAndBatteryTradingAPI.Controllers
                 var payments = await _paymentService.GetPaymentsByOrderId(orderId);
 
                 if (payments == null || payments.Count == 0)
-                    return NotFound(new { success = false, message = "No payments found for this order" });
+                    return Ok(new { success = true, message = "No payments found for this order", data = new List<PaymentResponse>(), count = 0 });
 
                 return Ok(new
                 {
                     success = true,
+                    message = "Payments retrieved successfully",
                     data = payments,
-                    count = payments.Count,
-                    message = "Payments retrieved successfully"
+                    count = payments.Count                   
                 });
             }
             catch (Exception ex)
@@ -110,9 +114,9 @@ namespace EVAndBatteryTradingAPI.Controllers
                 if (paymentId <= 0 || request == null)
                     return BadRequest(new { success = false, message = "Invalid payment ID or request" });
 
-                await _paymentService.UpdatePayment(paymentId, request);
+                var result = await _paymentService.UpdatePayment(paymentId, request);
 
-                return Ok(new { success = true, message = "Payment updated successfully" });
+                return Ok(new { success = true, message = "Payment updated successfully" , data = result});
             }
             catch (KeyNotFoundException)
             {

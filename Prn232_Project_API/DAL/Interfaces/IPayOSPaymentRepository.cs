@@ -9,12 +9,12 @@ namespace DAL.Interfaces
 {
     public interface IPayOSPaymentRepository
     {
-        Task CreatePayOSPayment(PayOSPayment payosPayment);
+        Task<PayOSPayment> CreatePayOSPayment(PayOSPayment payosPayment);
         Task<PayOSPayment?> GetPayOSPaymentById(int payosPaymentId);
         Task<PayOSPayment?> GetPayOSPaymentByOrderCode(string orderCode);
         Task<PayOSPayment?> GetPayOSPaymentByPaymentId(int paymentId);
         Task<List<PayOSPayment>?> GetPayOSPaymentsByOrderId(int orderId);
-        Task UpdatePayOSPayment(PayOSPayment payosPayment);
+        Task<PayOSPayment> UpdatePayOSPayment(PayOSPayment payosPayment);
         Task DeletePayOSPayment(int payosPaymentId);
     }
 }

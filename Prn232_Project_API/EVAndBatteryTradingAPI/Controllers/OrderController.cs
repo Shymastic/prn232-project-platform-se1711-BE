@@ -1,5 +1,6 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
+using EVAndBatteryTradingAPI.Helper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -22,7 +23,6 @@ namespace EVAndBatteryTradingAPI.Controllers
 
         // Create Order
         [HttpPost]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CreateOrder([FromBody] OrderCreateRequest request)
         {
             try
@@ -31,13 +31,14 @@ namespace EVAndBatteryTradingAPI.Controllers
                 {
                     return BadRequest(new { success = false, message = "Request body is required" });
                 }
-
-                await _orderService.CreateOrder(request);
+                var memberId = User.GetLoggedInMemberId();
+                var order = await _orderService.CreateOrder(request, memberId);
 
                 return Ok(new
                 {
                     success = true,
-                    message = "Order created successfully"
+                    message = "Order created successfully",
+                    data = order
                 });
             }
             catch (ArgumentException ex)
@@ -82,21 +83,12 @@ namespace EVAndBatteryTradingAPI.Controllers
         // Get All Orders
         [HttpGet]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> GetAllOrders()
+        public async Task<IActionResult> GetAllOrders([FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             try
             {
-                var orders = await _orderService.GetAllOrders();
-
-                if (orders.Count == 0)
-                    return NotFound(new { success = false, message = "No orders found" });
-
-                return Ok(new
-                {
-                    success = true,
-                    message = "Orders retrieved successfully",
-                    data = orders
-                });
+                var result = await _orderService.GetAllOrders(page, pageSize, sortBy, sortDir);
+                return Ok(new { success = true, message = result.TotalItems == 0 ? "No orders found" : "Orders retrieved successfully", data = result.Items, page = result.Page, pageSize = result.PageSize, total = result.TotalItems });
             }
             catch (Exception ex)
             {
@@ -107,24 +99,15 @@ namespace EVAndBatteryTradingAPI.Controllers
 
         // Get Orders by Buyer
         [HttpGet("buyer/{buyerId:int}")]
-        public async Task<IActionResult> GetOrdersByBuyerId(int buyerId)
+        public async Task<IActionResult> GetOrdersByBuyerId(int buyerId, [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             try
             {
                 if (buyerId <= 0)
                     return BadRequest(new { success = false, message = "Invalid buyer ID" });
 
-                var orders = await _orderService.GetOrdersByBuyerId(buyerId);
-
-                if (!orders.Any())
-                    return NotFound(new { success = false, message = "No orders found for this buyer" });
-
-                return Ok(new
-                {
-                    success = true,
-                    message = "Orders retrieved successfully",
-                    data = orders
-                });
+                var result = await _orderService.GetOrdersByBuyerId(buyerId, page, pageSize, sortBy, sortDir);
+                return Ok(new { success = true, message = result.TotalItems > 0 ? "Orders retrieved successfully" : "No orders found for this buyer", data = result.Items, page = result.Page, pageSize = result.PageSize, total = result.TotalItems });
             }
             catch (Exception ex)
             {
@@ -135,24 +118,15 @@ namespace EVAndBatteryTradingAPI.Controllers
 
         // Get Orders by Seller
         [HttpGet("seller/{sellerId:int}")]
-        public async Task<IActionResult> GetOrdersBySellerId(int sellerId)
+        public async Task<IActionResult> GetOrdersBySellerId(int sellerId, [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             try
             {
                 if (sellerId <= 0)
                     return BadRequest(new { success = false, message = "Invalid seller ID" });
 
-                var orders = await _orderService.GetOrdersBySellerId(sellerId);
-
-                if (!orders.Any())
-                    return NotFound(new { success = false, message = "No orders found for this seller" });
-
-                return Ok(new
-                {
-                    success = true,
-                    message = "Orders retrieved successfully",
-                    data = orders
-                });
+                var result = await _orderService.GetOrdersBySellerId(sellerId, page, pageSize, sortBy, sortDir);
+                return Ok(new { success = true, message = result.TotalItems > 0 ? "Orders retrieved successfully" : "No orders found for this seller", data = result.Items, page = result.Page, pageSize = result.PageSize, total = result.TotalItems });
             }
             catch (Exception ex)
             {
@@ -170,9 +144,9 @@ namespace EVAndBatteryTradingAPI.Controllers
                 if (orderId <= 0 || request == null)
                     return BadRequest(new { success = false, message = "Invalid order ID or request body" });
 
-                await _orderService.UpdateOrder(orderId, request);
+                var result = await _orderService.UpdateOrder(orderId, request);
 
-                return Ok(new { success = true, message = "Order updated successfully" });
+                return Ok(new { success = true, message = "Order updated successfully", data = result });
             }
             catch (KeyNotFoundException ex)
             {
@@ -218,23 +192,13 @@ namespace EVAndBatteryTradingAPI.Controllers
 
         // Get Orders for Current User
         [HttpGet("my-orders")]
-        public async Task<IActionResult> GetMyOrders()
+        public async Task<IActionResult> GetMyOrders([FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
             try
             {
-                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-                if (string.IsNullOrEmpty(userId) || !int.TryParse(userId, out int parsedUserId))
-                    return Unauthorized(new { success = false, message = "Invalid or missing user token" });
-
-                var orders = await _orderService.GetOrdersByBuyerId(parsedUserId);
-
-                return Ok(new
-                {
-                    success = true,
-                    message = "Your orders retrieved successfully",
-                    data = orders
-                });
+                var userId = User.GetLoggedInMemberId();
+                var result = await _orderService.GetOrdersByBuyerId(userId, page, pageSize, sortBy, sortDir);
+                return Ok(new { success = true, message = result.TotalItems > 0 ? "Your orders retrieved successfully" : "No orders found", data = result.Items, page = result.Page, pageSize = result.PageSize, total = result.TotalItems });
             }
             catch (Exception ex)
             {

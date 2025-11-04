@@ -10,12 +10,15 @@ namespace BLL.Interfaces
 {
     public interface IOrderService
     {
-        Task CreateOrder(OrderCreateRequest order);
+        Task<OrderResponse> CreateOrder(OrderCreateRequest order, int memberId);
         Task<OrderResponse?> GetOrderById(int orderId);
-        Task<List<OrderResponse>> GetOrdersByBuyerId(int buyerId);
-        Task<List<OrderResponse>> GetOrdersBySellerId(int sellerId);
-        Task UpdateOrder(int orderId, OrderUpdateRequest order);
+        // Task<List<OrderResponse>> GetOrdersByBuyerId(int buyerId);
+        // Task<List<OrderResponse>> GetOrdersBySellerId(int sellerId);
+        Task<PagedResult<OrderResponse>> GetOrdersByBuyerId(int buyerId, int page, int pageSize, string? sortBy, string? sortDir);
+        Task<PagedResult<OrderResponse>> GetOrdersBySellerId(int sellerId, int page, int pageSize, string? sortBy, string? sortDir);
+        Task<OrderResponse> UpdateOrder(int orderId, OrderUpdateRequest order);
         Task DeleteOrder(int orderId);
-        Task<List<OrderResponse>?> GetAllOrders();
+        // Task<List<OrderResponse>?> GetAllOrders();
+        Task<PagedResult<OrderResponse>> GetAllOrders(int page, int pageSize, string? sortBy, string? sortDir);
     }
 }

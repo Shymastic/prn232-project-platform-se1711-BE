@@ -19,9 +19,11 @@ namespace DAL.Repositories
             _payosRepository = payosRepository;
         }
 
-        public async Task CreatePayOSPayment(PayOSPayment payosPayment)
+        public async Task<PayOSPayment> CreatePayOSPayment(PayOSPayment payosPayment)
         {
             await _payosRepository.AddAsync(payosPayment);
+            await _context.SaveChangesAsync();
+            return payosPayment;
         }
 
         public async Task<PayOSPayment?> GetPayOSPaymentById(int payosPaymentId)
@@ -53,9 +55,11 @@ namespace DAL.Repositories
                 .ToListAsync();
         }
 
-        public async Task UpdatePayOSPayment(PayOSPayment payosPayment)
+        public async Task<PayOSPayment> UpdatePayOSPayment(PayOSPayment payosPayment)
         {
             _payosRepository.Update(payosPayment);
+            await _context.SaveChangesAsync();
+            return payosPayment;
         }
 
         public async Task DeletePayOSPayment(int payosPaymentId)
@@ -64,6 +68,7 @@ namespace DAL.Repositories
             if (payosPayment != null)
             {
                 _payosRepository.Remove(payosPayment);
+                await _context.SaveChangesAsync();
             }
         }
     }

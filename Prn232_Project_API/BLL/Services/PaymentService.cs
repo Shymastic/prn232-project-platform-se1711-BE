@@ -1,4 +1,5 @@
-﻿using BLL.DTO;
+﻿using Azure;
+using BLL.DTO;
 using BLL.Interfaces;
 using DAL.Enums;
 using DAL.Interfaces;
@@ -42,8 +43,7 @@ namespace BLL.Services
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _paymentRepository.CreatePayment(payment);
-            var response = await _paymentRepository.GetPaymentById(payment.PaymentId);
+            var response = await _paymentRepository.CreatePayment(payment);
             _logger.LogInformation("Payment created for OrderId: {OrderId}, Amount: {Amount}", request.OrderId, request.Amount);
             return MapToResponse(response!);
         }
@@ -92,9 +92,8 @@ namespace BLL.Services
             if (!string.IsNullOrWhiteSpace(request.ProviderRef))
                 existingPayment.ProviderRef = request.ProviderRef;
 
-            await _paymentRepository.UpdatePayment(existingPayment);
+            var response = await _paymentRepository.UpdatePayment(existingPayment);
             _logger.LogInformation("Payment updated (ID: {PaymentId})", paymentId);
-            var response = await _paymentRepository.GetPaymentById(paymentId);
             return MapToResponse(response!);
         }
 

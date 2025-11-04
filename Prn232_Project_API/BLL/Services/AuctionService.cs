@@ -1,5 +1,7 @@
-﻿using BLL.DTO;
+﻿using Azure.Core;
+using BLL.DTO;
 using BLL.Interfaces;
+using DAL.Enums;
 using DAL.Interfaces;
 using DAL.Models;
 using System;
@@ -26,7 +28,7 @@ namespace BLL.Services
             _memberRepository = memberRepository;
         }
 
-        public async Task<AuctionResponse> CreateAuction(AuctionCreateRequest auction)
+        public async Task<AuctionResponse> CreateAuction(AuctionCreateRequest auction, int memberId)
         {
             if (auction.EndDate <= auction.StartDate)
             {
@@ -64,14 +66,16 @@ namespace BLL.Services
             {
                 throw new Exception("Invalid end date.");
             }
-
-            // Update listing type to Auction
             var listing = await _listingRepository.GetByIdAsync(auction.ListingId);
-            if (listing != null)
-            {
-                listing.ListingType = "Auction";
-                _listingRepository.Update(listing);
-            }
+
+            if (listing == null)
+                throw new Exception("Listing not found.");
+
+            if (listing.MemberId != memberId)
+                throw new UnauthorizedAccessException("You are not the owner of this listing.");
+
+            listing.ListingType = "Auction";
+            _listingRepository.Update(listing);
 
             var auctionEntity = new Auction
             {
@@ -80,9 +84,8 @@ namespace BLL.Services
                 AuctionStart = auction.StartDate,
                 AuctionEnd = auction.EndDate,
             };
-            await _auctionRepository.CreateAuction(auctionEntity);
-            var result = await _auctionRepository.GetAuctionById(auctionEntity.AuctionId);
-            return await MapToResponseAsync(result!);
+            var response = await _auctionRepository.CreateAuction(auctionEntity);
+            return await MapToResponseAsync(response);
         }
 
         public async Task DeleteAuction(int auctionId)
@@ -91,11 +94,11 @@ namespace BLL.Services
             var auction = await _auctionRepository.GetAuctionById(auctionId);
             if (auction != null)
             {
-                if(auction.AuctionStart <= DateTime.UtcNow)
+                if (auction.AuctionStart <= DateTime.UtcNow)
                 {
                     throw new Exception("Cannot delete an auction that has already started.");
                 }
-                if(auction.CurrentWinner != null)
+                if (auction.CurrentWinner != null)
                 {
                     throw new Exception("Cannot delete an auction that has bids.");
                 }
@@ -110,26 +113,64 @@ namespace BLL.Services
             await _auctionRepository.DeleteAuction(auctionId);
         }
 
-        public async Task<List<AuctionResponse>> GetActiveAuctions()
+        // public async Task<List<AuctionResponse>> GetActiveAuctions()
+        // {
+        //     var auctions = await _auctionRepository.GetActiveAuctions();
+        //     var responses = new List<AuctionResponse>();
+        //     foreach (var auction in auctions)
+        //     {
+        //         responses.Add(await MapToResponseAsync(auction));
+        //     }
+        //     return responses;
+        // }
+
+        public async Task<PagedResult<AuctionResponse>> GetActiveAuctions(int page, int pageSize)
         {
-            var auctions = await _auctionRepository.GetActiveAuctions();
-            var responses = new List<AuctionResponse>();
-            foreach (var auction in auctions)
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+            var (items, total) = await _auctionRepository.GetActiveAsync(page, pageSize);
+            var responses = new List<AuctionResponse>(items.Count);
+            foreach (var auction in items)
             {
                 responses.Add(await MapToResponseAsync(auction));
             }
-            return responses;
+            return new PagedResult<AuctionResponse>
+            {
+                Items = responses,
+                TotalItems = total,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
-        public async Task<List<AuctionResponse>> GetAllAuctions()
+        // public async Task<List<AuctionResponse>> GetAllAuctions()
+        // {
+        //     var auctions = await _auctionRepository.GetAllAuctions();
+        //     var responses = new List<AuctionResponse>();
+        //     foreach (var auction in auctions)
+        //     {
+        //         responses.Add(await MapToResponseAsync(auction));
+        //     }
+        //     return responses;
+        // }
+
+        public async Task<PagedResult<AuctionResponse>> GetAllAuctions(int page, int pageSize)
         {
-            var auctions = await _auctionRepository.GetAllAuctions();
-            var responses = new List<AuctionResponse>();
-            foreach (var auction in auctions)
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+            var (items, total) = await _auctionRepository.GetAllAsync(page, pageSize);
+            var responses = new List<AuctionResponse>(items.Count);
+            foreach (var auction in items)
             {
                 responses.Add(await MapToResponseAsync(auction));
             }
-            return responses;
+            return new PagedResult<AuctionResponse>
+            {
+                Items = responses,
+                TotalItems = total,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
         public async Task<AuctionResponse?> GetAuctionById(int auctionId)
@@ -140,51 +181,74 @@ namespace BLL.Services
             return await MapToResponseAsync(auction);
         }
 
-        public async Task<List<AuctionResponse>> GetAuctionsBySellerId(int sellerId)
+        // public async Task<List<AuctionResponse>> GetAuctionsBySellerId(int sellerId)
+        // {
+        //     var auctions = await _auctionRepository.GetAuctionsBySellerId(sellerId);
+        //     var responses = new List<AuctionResponse>();
+        //     foreach (var auction in auctions)
+        //     {
+        //         responses.Add(await MapToResponseAsync(auction));
+        //     }
+        //     return responses;
+        // }
+
+        public async Task<PagedResult<AuctionResponse>> GetAuctionsBySellerId(int sellerId, int page, int pageSize)
         {
-            var auctions = await _auctionRepository.GetAuctionsBySellerId(sellerId);
-            var responses = new List<AuctionResponse>();
-            foreach (var auction in auctions)
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 200);
+            var (items, total) = await _auctionRepository.GetBySellerAsync(sellerId, page, pageSize);
+            var responses = new List<AuctionResponse>(items.Count);
+            foreach (var auction in items)
             {
                 responses.Add(await MapToResponseAsync(auction));
             }
-            return responses;
+            return new PagedResult<AuctionResponse>
+            {
+                Items = responses,
+                TotalItems = total,
+                Page = page,
+                PageSize = pageSize
+            };
         }
 
-        public async Task<AuctionResponse> UpdateAuction(AuctionUpdateRequest update)
+        public async Task<AuctionResponse> UpdateAuction(int auctionId, AuctionUpdateRequest update)
         {
-            var auction = await _auctionRepository.GetAuctionById(update.Id);
+            var auction = await _auctionRepository.GetAuctionById(auctionId);
             if (auction == null)
             {
-                throw new Exception($"Auction with ID {update.Id} not found.");
+                throw new Exception($"Auction with ID {auctionId} not found.");
             }
-            if (update.EndDate <= update.StartDate)
+            var effectiveStart = update.StartDate ?? auction.AuctionStart;
+            var effectiveEnd = update.EndDate ?? auction.AuctionEnd;
+            var effectiveStartPrice = update.StartingPrice ?? auction.StartPrice;
+
+            if (effectiveEnd <= effectiveStart)
             {
                 throw new Exception("End date must be after start date.");
             }
-            if (update.StartDate <= DateTime.UtcNow)
+            if (effectiveStart <= DateTime.UtcNow)
             {
                 throw new Exception("Start date must be in the future.");
             }
-            if (update.StartingPrice <= 0)
-            {
-                throw new Exception("Starting price must be greater than zero.");
-            }
-            if (update.EndDate <= DateTime.UtcNow)
+            if (effectiveEnd <= DateTime.UtcNow)
             {
                 throw new Exception("End date must be in the future.");
+            }
+            if (update.StartingPrice.HasValue && effectiveStartPrice <= 0)
+            {
+                throw new Exception("Starting price must be greater than zero.");
             }
             if (auction.Bids != null && auction.Bids.Any())
             {
                 throw new Exception("Cannot update auction that already has bids.");
             }
-            auction.StartPrice = update.StartingPrice;
-            auction.AuctionStart = update.StartDate;
-            auction.AuctionEnd = update.EndDate;
+            auction.StartPrice = effectiveStartPrice;
+            auction.AuctionStart = effectiveStart;
+            auction.AuctionEnd = effectiveEnd;
+            auction.Status = AuctionStatus.Upcoming;
             var auctionEntity = auction;
-            await _auctionRepository.UpdateAuction(auctionEntity);
-            var result = await _auctionRepository.GetAuctionById(update.Id);
-            return await MapToResponseAsync(result!);
+            var response = await _auctionRepository.UpdateAuction(auctionEntity);
+            return await MapToResponseAsync(response);
         }
 
         private async Task<AuctionResponse> MapToResponseAsync(Auction auction)
@@ -223,6 +287,7 @@ namespace BLL.Services
                 StartingPrice = auction.StartPrice,
                 StartDate = auction.AuctionStart,
                 EndDate = auction.AuctionEnd,
+                Status = auction.Status.ToString(),
                 Seller = seller ?? new MemberInfoDto { MemberId = listing?.MemberId ?? 0 }
             };
         }

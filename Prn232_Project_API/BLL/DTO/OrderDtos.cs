@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -8,14 +9,14 @@ namespace BLL.DTO
 {
     public class OrderCreateRequest
     {
+        [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "ListingId must be a positive integer.")]
         public int ListingId { get; set; }
-        public int BuyerId { get; set; }
-        public int SellerId { get; set; }
-        public decimal OrderAmount { get; set; }
     }
 
     public class OrderUpdateRequest
     {
+        [StringLength(50, ErrorMessage = "OrderStatus cannot exceed 50 characters.")]
         public string? OrderStatus { get; set; }
     }
     public class OrderResponse

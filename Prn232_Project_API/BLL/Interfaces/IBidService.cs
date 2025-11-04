@@ -9,9 +9,11 @@ namespace BLL.Interfaces
 {
     public interface IBidService
     {
-        Task<BidResponse> PlaceBid(BidCreateRequest request);
-        Task<List<BidResponse>> GetBidsByAuctionId(int auctionId);
-        Task<List<BidResponse>> GetBidsByBidderId(int bidderId);
+        Task<BidResponse> PlaceBid(int auctionId, BidCreateRequest request, int bidderId);
+        // Task<List<BidResponse>> GetBidsByAuctionId(int auctionId);
+        // Task<List<BidResponse>> GetBidsByBidderId(int bidderId);
+        Task<PagedResult<BidResponse>> GetBidsByAuctionId(int auctionId, int page, int pageSize, string? sortBy, string? sortDir);
+        Task<PagedResult<BidResponse>> GetBidsByBidderId(int bidderId, int? auctionId, int page, int pageSize, string? sortBy, string? sortDir);
         Task<BidResponse?> GetHighestBid(int auctionId);
     }
 }
