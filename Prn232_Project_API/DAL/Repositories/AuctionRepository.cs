@@ -85,7 +85,7 @@ namespace DAL.Repositories
 
         public async Task<(IReadOnlyList<Auction> Items, int Total)> GetAllAsync(int page, int pageSize)
         {
-            var q = _context.Auctions.AsNoTracking().Include(x=>x.Listing);
+            var q = _context.Auctions.AsNoTracking().Include(x => x.Listing);
             var total = await q.CountAsync();
             var items = await q
                 .OrderByDescending(a => a.CreatedAt)
@@ -100,7 +100,7 @@ namespace DAL.Repositories
         {
             var now = DateTime.UtcNow;
             var q = _context.Auctions
-                .AsNoTracking().Include(x=>x.Listing)
+                .AsNoTracking().Include(x => x.Listing)
                 .Where(a => a.Status.Equals(AuctionStatus.Active) && a.AuctionEnd > now);
             var total = await q.CountAsync();
             var items = await q
@@ -126,6 +126,14 @@ namespace DAL.Repositories
                 .Take(pageSize)
                 .ToListAsync();
             return (items, total);
+        }
+
+        public Task<Auction?> GetByListingId(int listingId)   // NEW
+        {
+            return _context.Auctions
+                .Include(a => a.Bids)
+                .Include(a => a.Listing)
+                .FirstOrDefaultAsync(a => a.ListingId == listingId);
         }
     }
 }
