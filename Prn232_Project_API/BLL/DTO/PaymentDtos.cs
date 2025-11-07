@@ -5,16 +5,7 @@ namespace BLL.DTO
 {
     public class PaymentCreateRequest
     {
-        [Required]
-        [Range(1, int.MaxValue, ErrorMessage = "OrderId must be a positive integer.")]
-        public int OrderId { get; set; }
-
-        [Required]
-        [Range(typeof(decimal), "0.01", "79228162514264337593543950335", ErrorMessage = "Amount must be greater than 0.")]
-        public decimal Amount { get; set; }
-
-        [StringLength(100, ErrorMessage = "Provider cannot exceed 100 characters.")]
-        public string? Provider { get; set; }
+        public int ListingId { get; set; }
     }
 
     public class PaymentUpdateRequest

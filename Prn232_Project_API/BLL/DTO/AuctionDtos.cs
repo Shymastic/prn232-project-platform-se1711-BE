@@ -13,6 +13,8 @@ namespace BLL.DTO
         public int Id { get; set; }
         public required ListingInfoDto Listing { get; set; }
         public decimal StartingPrice { get; set; }
+        public decimal? CurrentPrice { get; set; } 
+        public int totalBids { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public string Status { get; set; } = null!;

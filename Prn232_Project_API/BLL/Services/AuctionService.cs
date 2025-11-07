@@ -181,7 +181,7 @@ namespace BLL.Services
         private async Task<AuctionResponse> MapToResponseAsync(Auction auction)
         {
             // Fetch listing details (may already be included via navigation property)
-            var listing = auction.Listing ?? await _listingRepository.GetByIdAsync(auction.ListingId);
+            var listing = await _listingRepository.GetListingByIdAsync(auction.ListingId);
 
             // Fetch seller details
             MemberInfoDto? seller = null;
@@ -208,10 +208,13 @@ namespace BLL.Services
                     ListingId = listing.ListingId,
                     Title = listing.Title,
                     Description = listing.Description,
+                    PrimaryImageURL = listing.ListingImages.FirstOrDefault(x=>x.IsPrimary == true).Url ?? string.Empty,
                     Price = listing.Price,
                     ListingType = "auction" // lowercase nhất quán
                 } : new ListingInfoDto { ListingId = auction.ListingId, ListingType = "auction" },
                 StartingPrice = auction.StartPrice,
+                CurrentPrice = auction.CurrentPrice,
+                totalBids = auction.Bids?.Count ?? 0,
                 StartDate = auction.AuctionStart,
                 EndDate = auction.AuctionEnd,
                 Status = auction.Status.ToString(),

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -41,6 +42,7 @@ namespace BLL.DTO
         public int ListingId { get; set; }
         public string? Title { get; set; }
         public string? Description { get; set; }
+        public string PrimaryImageURL { get; set; } = null!;
         public decimal Price { get; set; }
         public string? ListingType { get; set; }
     }

@@ -13,7 +13,9 @@ namespace DAL.Interfaces
         Task<Order?> GetOrderById(int orderId);
         Task<List<Order>> GetOrdersByBuyerId(int buyerId);
         Task<List<Order>> GetOrdersBySellerId(int sellerId);
+        Task<Order> GetOrderByListingId(int listingId);
         Task<Order> UpdateOrder(Order order);
+        
         Task DeleteOrder(int orderId);
         Task<List<Order>> GetAllOrders();
         // Paged variants

@@ -6,16 +6,17 @@ using System.Threading.Tasks;
 
 namespace BLL.DTO
 {
-    public class CreatePayOSPaymentRequest
+/*    public class CreatePayOSPaymentRequest
     {
-        public int OrderId { get; set; }
-        public long TotalAmount { get; set; }
-        public string? Description { get; set; }
-        public string? BuyerName { get; set; }
-        public string? BuyerEmail { get; set; }
-        public string? BuyerPhone { get; set; }
-        public List<PaymentItem>? Items { get; set; } = new();
-    }
+        *//*        public int OrderId { get; set; }
+                public long TotalAmount { get; set; }
+                public string? Description { get; set; }
+                public string? BuyerName { get; set; }
+                public string? BuyerEmail { get; set; }
+                public string? BuyerPhone { get; set; }
+                public List<PaymentItem>? Items { get; set; } = new();*//*
+        public int ListingId { get; set; }
+    }*/
 
     public class PaymentItem
     {

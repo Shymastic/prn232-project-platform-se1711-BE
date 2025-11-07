@@ -1,5 +1,6 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
+using EVAndBatteryTradingAPI.Helper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -15,23 +16,24 @@ namespace EVAndBatteryTradingAPI.Controllers
     public class PaymentController : ControllerBase
     {
         private readonly IPaymentService _paymentService;
+        private readonly IOrderService _orderService;
         private readonly ILogger<PaymentController> _logger;
 
-        public PaymentController(IPaymentService paymentService, ILogger<PaymentController> logger)
+        public PaymentController(IPaymentService paymentService, IOrderService orderService, ILogger<PaymentController> logger)
         {
             _paymentService = paymentService;
+            _orderService = orderService;
             _logger = logger;
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreatePayment([FromBody] PaymentCreateRequest request)
+        public async Task<IActionResult> CreatePayment(int listingId)
         {
             try
             {
-                if (request == null || request.OrderId <= 0 || request.Amount <= 0)
-                    return BadRequest(new { success = false, message = "Invalid order ID or amount" });
-
-                var payment = await _paymentService.CreatePayment(request);
+                var user = User.GetLoggedInMemberId();
+                var order = await _orderService.CreateOrder(listingId, user);
+                var payment = await _paymentService.CreatePayment(order.OrderId);
 
                 return CreatedAtAction(
                     nameof(GetPaymentById),

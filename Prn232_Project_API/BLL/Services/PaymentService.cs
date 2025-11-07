@@ -15,36 +15,38 @@ namespace BLL.Services
     public class PaymentService : IPaymentService
     {
         private readonly IPaymentRepository _paymentRepository;
+        private readonly IOrderRepository _orderRepository;
         private readonly ILogger<PaymentService> _logger;
 
-        public PaymentService(IPaymentRepository paymentRepository, ILogger<PaymentService> logger)
+        public PaymentService(IPaymentRepository paymentRepository, IOrderRepository orderRepository, ILogger<PaymentService> logger)
         {
             _paymentRepository = paymentRepository;
+            _orderRepository = orderRepository;
             _logger = logger;
         }
 
-        public async Task<PaymentResponse> CreatePayment(PaymentCreateRequest request)
+        public async Task<PaymentResponse> CreatePayment(int orderId)
         {
-            if (request.Amount <= 0)
-                throw new ArgumentException("Amount must be greater than zero.");
-            if (request.OrderId <= 0)
+            if (orderId <= 0)
                 throw new ArgumentException("Invalid OrderId.");
 
-            var existingPayments = await _paymentRepository.GetPaymentsByOrderId(request.OrderId);
+            var existingPayments = await _paymentRepository.GetPaymentsByOrderId(orderId);
             if (existingPayments.Count > 0)
                 throw new InvalidOperationException("Payment for this OrderId already exists.");
-
+            var order = await _orderRepository.GetOrderById(orderId);
+            if(order == null)
+                throw new KeyNotFoundException("Order not found.");
             var payment = new Payment
             {
-                OrderId = request.OrderId,
-                Amount = request.Amount,
-                Provider = string.IsNullOrWhiteSpace(request.Provider) ? "Unknown" : request.Provider,
+                OrderId = orderId,
+                Amount = order.OrderAmount,
+                Provider = "PayOS",
                 Status = 0,
                 CreatedAt = DateTime.UtcNow
             };
 
             var response = await _paymentRepository.CreatePayment(payment);
-            _logger.LogInformation("Payment created for OrderId: {OrderId}, Amount: {Amount}", request.OrderId, request.Amount);
+            _logger.LogInformation("Payment created for OrderId: {OrderId}, Amount: {Amount}", payment.OrderId, payment.Amount);
             return MapToResponse(response!);
         }
 
