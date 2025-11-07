@@ -4,6 +4,7 @@ using BLL.Interfaces;
 using DAL;
 using DAL.Interfaces;
 using DAL.Models;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,11 +16,16 @@ namespace BLL.Services
     {
         private readonly IListingRepository _repo;
         private readonly VehicleBatteryMarketDbContext _db;
+        private readonly IAuctionService _auctionService; // NEW
 
-        public ListingService(IListingRepository repo, VehicleBatteryMarketDbContext db)
+        public ListingService(
+            IListingRepository repo,
+            VehicleBatteryMarketDbContext db,
+            IAuctionService auctionService)                 // NEW
         {
             _repo = repo;
             _db = db;
+            _auctionService = auctionService;              // NEW
         }
 
         public async Task<PagedResult<ListingDto>> SearchAsync(ListingSearchRequest req)
@@ -57,7 +63,7 @@ namespace BLL.Services
                 Description = req.Description,
                 Year = req.Year,
                 Price = req.Price,
-                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "fixed" : req.ListingType,
+                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "sale" : req.ListingType!.ToLower(),
                 ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "active" : req.ListingStatus,
                 CreatedAt = DateTime.UtcNow
             };
@@ -108,7 +114,49 @@ namespace BLL.Services
             if (req.Description != null) e.Description = req.Description;
             if (req.Year.HasValue && req.Year > 0) e.Year = req.Year;
             if (req.Price > 0) e.Price = req.Price;
-            if (req.ListingType != null) e.ListingType = req.ListingType;
+
+            // ====== Detect change ListingType ======
+            if (req.ListingType != null)
+            {
+                var target = req.ListingType.ToLower().Trim();
+                if (target != "sale" && target != "auction")
+                    throw new InvalidOperationException("listingType must be either 'sale' or 'auction'.");
+
+                var current = (e.ListingType ?? "").ToLower();
+
+                if (target == "auction" && current != "auction")
+                {
+                    // Đã có auction?
+                    var existed = await _db.Auctions.AnyAsync(a => a.ListingId == e.ListingId);
+                    if (!existed)
+                    {
+                        // dựng tham số mặc định nếu không truyền
+                        var start = req.AuctionStartDate ?? DateTime.UtcNow.AddMinutes(1);
+                        var end = req.AuctionEndDate ?? start.AddDays(7);
+                        var startPrice = req.AuctionStartingPrice ?? (e.Price > 0 ? e.Price : 1);
+
+                        await _auctionService.CreateAuction(new AuctionCreateRequest
+                        {
+                            ListingId = e.ListingId,
+                            StartingPrice = startPrice,
+                            StartDate = start,
+                            EndDate = end
+                        }, memberId);
+                    }
+                    e.ListingType = "auction";
+                }
+                else if (target == "sale" && current != "sale")
+                {
+                    // nếu có auction thì xoá (service có rule bảo vệ)
+                    var auc = await _db.Auctions.FirstOrDefaultAsync(a => a.ListingId == e.ListingId);
+                    if (auc != null)
+                    {
+                        await _auctionService.DeleteAuction(auc.AuctionId);
+                    }
+                    e.ListingType = "sale";
+                }
+            }
+
             if (req.ListingStatus != null) e.ListingStatus = req.ListingStatus;
 
             _repo.Update(e);
@@ -201,7 +249,7 @@ namespace BLL.Services
                 Description = req.Description,
                 Year = req.Year,
                 Price = req.Price,
-                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "buy_now" : req.ListingType,
+                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "sale" : req.ListingType!.ToLower(),
                 ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "draft" : req.ListingStatus,
                 CreatedAt = DateTime.UtcNow
             };
@@ -241,7 +289,7 @@ namespace BLL.Services
                 Description = req.Description,
                 Year = req.Year,
                 Price = req.Price,
-                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "buy_now" : req.ListingType,
+                ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "sale" : req.ListingType!.ToLower(),
                 ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "draft" : req.ListingStatus,
                 CreatedAt = DateTime.UtcNow
             };

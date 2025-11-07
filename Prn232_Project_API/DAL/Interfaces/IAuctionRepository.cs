@@ -12,6 +12,7 @@ namespace DAL.Interfaces
         Task<Auction> CreateAuction(Auction auction);
         Task<Auction?> GetAuctionById(int auctionId);
         // Task<List<Auction>> GetAuctionsBySellerId(int sellerId);
+
         Task<Auction> UpdateAuction(Auction auction);
         Task DeleteAuction(int auctionId);
         // Task<List<Auction>> GetAllAuctions();
@@ -23,5 +24,7 @@ namespace DAL.Interfaces
         Task<(IReadOnlyList<Auction> Items, int Total)> GetAllAsync(int page, int pageSize);
         Task<(IReadOnlyList<Auction> Items, int Total)> GetActiveAsync(int page, int pageSize);
         Task<(IReadOnlyList<Auction> Items, int Total)> GetBySellerAsync(int sellerId, int page, int pageSize);
+
+        Task<Auction?> GetByListingId(int listingId);
     }
 }

@@ -128,5 +128,13 @@ namespace DAL.Repositories
                 .ToListAsync();
             return (items, total);
         }
+
+        public Task<Auction?> GetByListingId(int listingId)   // NEW
+        {
+            return _context.Auctions
+                .Include(a => a.Bids)
+                .Include(a => a.Listing)
+                .FirstOrDefaultAsync(a => a.ListingId == listingId);
+        }
     }
 }
