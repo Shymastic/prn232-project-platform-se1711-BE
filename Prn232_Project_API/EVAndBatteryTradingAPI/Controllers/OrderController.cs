@@ -22,7 +22,7 @@ namespace EVAndBatteryTradingAPI.Controllers
         }
 
         // Create Order
-        [HttpPost]
+/*        [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] OrderCreateRequest request)
         {
             try
@@ -57,7 +57,7 @@ namespace EVAndBatteryTradingAPI.Controllers
                 return StatusCode(500, new { success = false, message = "Internal server error" });
             }
         }
-
+*/
         // Get Order by ID
         [HttpGet("{orderId:int}")]
         public async Task<IActionResult> GetOrderById(int orderId)

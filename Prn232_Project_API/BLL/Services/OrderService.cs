@@ -30,12 +30,12 @@ namespace BLL.Services
             _logger = logger;
         }
 
-        public async Task<OrderResponse> CreateOrder(OrderCreateRequest request, int memberId)
+        public async Task<OrderResponse> CreateOrder(int listingId, int memberId)
         {
-            var listing = await _listingRepository.GetByIdAsync(request.ListingId);
+            var listing = await _listingRepository.GetByIdAsync(listingId);
             if (listing == null)
             {
-                _logger.LogWarning("Attempted to create order for non-existing listing (ID: {ListingId})", request.ListingId);
+                _logger.LogWarning("Attempted to create order for non-existing listing (ID: {ListingId})", listingId);
                 throw new KeyNotFoundException("Listing not found.");
             }
 
@@ -56,10 +56,14 @@ namespace BLL.Services
                 _logger.LogWarning("Buyer {BuyerId} has exceeded the maximum number of active orders.", memberId);
                 throw new InvalidOperationException("Buyer has exceeded the maximum number of active orders.");
             }
-
+            var orderExists = await _orderRepository.GetOrderByListingId(listingId);
+            if (orderExists != null)
+            {
+                return await MapToResponseAsync(orderExists);
+            }
             var order = new Order
             {
-                ListingId = request.ListingId,
+                ListingId = listingId,
                 BuyerId = memberId,
                 SellerId = listing.MemberId,
                 OrderAmount = listing.Price,
@@ -68,7 +72,6 @@ namespace BLL.Services
             };
 
             var created = await _orderRepository.CreateOrder(order);
-
             return await MapToResponseAsync(created);
         }
 

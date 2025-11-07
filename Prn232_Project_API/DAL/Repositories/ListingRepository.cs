@@ -111,7 +111,10 @@ namespace DAL.Repositories
             var e = await _context.EbikeDetails.FindAsync(listingId);
             if (e != null) _context.EbikeDetails.Remove(e);
         }
-
+        public async Task<Listing?>GetListingByIdAsync(int listingId)
+        {
+            return await _context.Listings.Include(x=>x.ListingImages).FirstOrDefaultAsync(x=>x.ListingId == listingId);
+        }
         public async Task<(IReadOnlyList<Listing> Items, int Total)> GetByMemberAsync(
             int memberId,
             string? status,

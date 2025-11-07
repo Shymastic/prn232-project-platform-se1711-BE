@@ -34,7 +34,7 @@ namespace DAL.Repositories
 
         public async Task<Order?> GetOrderById(int orderId)
         {
-            return await GetByIdAsync(orderId);
+            return await _context.Orders.Include(x=>x.Listing).FirstOrDefaultAsync(x=>x.OrderId == orderId);
         }
 
         public Task<List<Order>> GetOrdersByBuyerId(int buyerId)
@@ -104,6 +104,11 @@ namespace DAL.Repositories
             };
             var items = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
             return (items, total);
+        }
+
+        public async Task<Order> GetOrderByListingId(int listingId)
+        {
+            return await _context.Orders.FirstOrDefaultAsync(p=>p.ListingId == listingId);
         }
     }
 }

@@ -26,6 +26,7 @@ namespace DAL.Interfaces
 
         /// Xoá sub-details nếu có (BatteryDetail/EbikeDetail) — dùng khi xoá Listing
         Task DeleteSubDetailsIfAnyAsync(int listingId);
+        Task<Listing?> GetListingByIdAsync(int listingId);
 
         /// Lấy listing theo chủ sở hữu (my listings)
         Task<(IReadOnlyList<Listing> Items, int Total)> GetByMemberAsync(

@@ -10,7 +10,7 @@ namespace BLL.Interfaces
 {
     public interface IOrderService
     {
-        Task<OrderResponse> CreateOrder(OrderCreateRequest order, int memberId);
+        Task<OrderResponse> CreateOrder(int listingId, int memberId);
         Task<OrderResponse?> GetOrderById(int orderId);
         // Task<List<OrderResponse>> GetOrdersByBuyerId(int buyerId);
         // Task<List<OrderResponse>> GetOrdersBySellerId(int sellerId);

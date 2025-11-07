@@ -1,5 +1,6 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
+using EVAndBatteryTradingAPI.Helper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Net.payOS;
@@ -13,49 +14,53 @@ namespace EVAndBatteryTradingAPI.Controllers
     public class PayOSPaymentController : ControllerBase
     {
         private readonly IPayOSPaymentService _payosPaymentService;
+        private readonly IOrderService _orderService;
         private readonly PayOS _payOS;
         private readonly IConfiguration _configuration;
         private readonly ILogger<PayOSPaymentController> _logger;
 
         public PayOSPaymentController(
             IPayOSPaymentService payosPaymentService,
+            IOrderService orderService,
             PayOS payOS,
             IConfiguration configuration,
             ILogger<PayOSPaymentController> logger)
         {
             _payosPaymentService = payosPaymentService;
+            _orderService = orderService;
             _payOS = payOS;
             _configuration = configuration;
             _logger = logger;
         }
 
         [HttpPost("create-payment-link")]
-        public async Task<IActionResult> CreatePaymentLink([FromBody] CreatePayOSPaymentRequest request)
+        public async Task<IActionResult> CreatePaymentLink(int listingId, [FromBody] string Description)
         {
             try
             {
-                if (request == null || request.OrderId <= 0 || request.TotalAmount <= 0)
+                var member = User.GetLoggedInMemberId();
+                var order = await _orderService.CreateOrder(listingId, member);
+                if (order == null)
                 {
-                    return BadRequest(new
+                    return NotFound(new
                     {
                         success = false,
-                        message = "Invalid order or amount"
+                        message = "Order not found"
                     });
                 }
+                var items = new List<ItemData>
+                {
+                    new ItemData(order.Listing.Title ?? "not sure", 1, ((int)order.OrderAmount))
+                };
 
-                var items = request.Items?.Select(item => new ItemData(
-                    item.Name,
-                    1,
-                    item.Price
-                )).ToList() ?? new List<ItemData>();
 
-                var cancelUrl = $"{_configuration["PayOS:CancelUrl"]}?orderId={request.OrderId}";
-                var returnUrl = $"{_configuration["PayOS:ReturnUrl"]}?orderId={request.OrderId}";
+                var cancelUrl = $"{_configuration["PayOS:CancelUrl"]}?orderId={order.OrderId}";
+                var returnUrl = $"{_configuration["PayOS:ReturnUrl"]}?orderId={order.OrderId}";
 
                 var (success, payosPayment, paymentResult, error) = await _payosPaymentService.CreatePaymentLinkAsync(
-                    request.OrderId,
-                    request.TotalAmount,
-                    request.Description ?? $"Payment for order {request.OrderId}",
+                    order.OrderId,
+                    order.OrderAmount,
+                    Description ?? $"Payment for order {order.OrderId}",
                     items,
                     cancelUrl,
                     returnUrl
@@ -81,7 +86,7 @@ namespace EVAndBatteryTradingAPI.Controllers
                         checkoutUrl = paymentResult?.checkoutUrl,
                         paymentLinkId = paymentResult?.paymentLinkId,
                         qrCode = paymentResult?.qrCode,
-                        amount = request.TotalAmount
+                        amount = order.OrderAmount
                     },
                     message = "Payment link created successfully"
                 });

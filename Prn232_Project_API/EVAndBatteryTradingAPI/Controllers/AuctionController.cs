@@ -12,7 +12,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
 {
     [ApiController]
     [Route("api/auction")]
-    [Authorize]
+
     public class AuctionController : ControllerBase
     {
         private readonly IAuctionService _auctionService;
@@ -50,7 +50,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-
+        [Authorize]
         [HttpGet("active")]
         public async Task<IActionResult> GetActiveAuctions([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
@@ -76,6 +76,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
+        [Authorize]
         [HttpGet("my")]
         public async Task<IActionResult> GetMyAuctions([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
@@ -98,6 +99,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 return BadRequest(new { success = false, message = ex.Message });
             }
         }
+        [Authorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetAuctionById(int id)
         {
@@ -128,7 +130,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> CreateAuction([FromBody] AuctionCreateRequest request)
         {
@@ -152,7 +154,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateAuction(int id, [FromBody] AuctionUpdateRequest request)
         {
@@ -193,7 +195,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteAuction(int id)
         {
@@ -234,7 +236,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-
+        [Authorize]
         // Bid Endpoints
         [HttpPost("{auctionId}/bids")]
         public async Task<IActionResult> PlaceBid(int auctionId, [FromBody] BidCreateRequest request)
@@ -259,7 +261,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-
+        [Authorize]
         [HttpGet("{auctionId}/bids")]
         public async Task<IActionResult> GetBidsByAuction(int auctionId, [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
@@ -285,7 +287,7 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-
+        [Authorize]
         [HttpGet("{auctionId}/bids/highest")]
         public async Task<IActionResult> GetHighestBid(int auctionId)
         {
