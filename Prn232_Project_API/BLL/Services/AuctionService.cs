@@ -130,6 +130,14 @@ namespace BLL.Services
             return await MapToResponseAsync(auction);
         }
 
+        public async Task<AuctionResponse?> GetAuctionByListingId(int listingId)
+        {
+            var auction = await _auctionRepository.GetByListingId(listingId);
+            if (auction == null) return null;
+
+            return await MapToResponseAsync(auction);
+        }
+
         public async Task<PagedResult<AuctionResponse>> GetAuctionsBySellerId(int sellerId, int page, int pageSize)
         {
             page = Math.Max(1, page);
@@ -177,7 +185,6 @@ namespace BLL.Services
             var updated = await _auctionRepository.UpdateAuction(auction);
             return await MapToResponseAsync(updated);
         }
-
         private async Task<AuctionResponse> MapToResponseAsync(Auction auction)
         {
             // Fetch listing details (may already be included via navigation property)
@@ -200,6 +207,7 @@ namespace BLL.Services
                 }
             }
 
+
             return new AuctionResponse
             {
                 Id = auction.AuctionId,
@@ -208,7 +216,7 @@ namespace BLL.Services
                     ListingId = listing.ListingId,
                     Title = listing.Title,
                     Description = listing.Description,
-                    PrimaryImageURL = listing.ListingImages.FirstOrDefault(x=>x.IsPrimary == true).Url ?? string.Empty,
+                    PrimaryImageURL = listing.ListingImages?.FirstOrDefault(x=>x.IsPrimary == true)?.Url ?? string.Empty,
                     Price = listing.Price,
                     ListingType = "auction" // lowercase nhất quán
                 } : new ListingInfoDto { ListingId = auction.ListingId, ListingType = "auction" },

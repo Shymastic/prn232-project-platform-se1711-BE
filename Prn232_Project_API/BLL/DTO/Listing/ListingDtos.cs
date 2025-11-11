@@ -2,6 +2,7 @@
 using BLL.DTO.Listing;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 namespace BLL.DTO.Listing
 {
@@ -15,6 +16,7 @@ namespace BLL.DTO.Listing
         public string? Description { get; set; }
         public int? Year { get; set; }
         public decimal? Price { get; set; }
+        public decimal? CommissionPrice { get; set; }
         public string? ListingType { get; set; }   // fixed / buy_now ...
         public string? ListingStatus { get; set; } // active / draft ...
         public DateTime? CreatedAt { get; set; }

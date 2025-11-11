@@ -63,6 +63,7 @@ namespace BLL.Services
                 Description = req.Description,
                 Year = req.Year,
                 Price = req.Price,
+                CommissionPrice = req.CommissionPrice ?? 0,
                 ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "sale" : req.ListingType!.ToLower(),
                 ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "active" : req.ListingStatus,
                 CreatedAt = DateTime.UtcNow
@@ -148,16 +149,12 @@ namespace BLL.Services
                 else if (target == "sale" && current != "sale")
                 {
                     // nếu có auction thì xoá (service có rule bảo vệ)
-                    var auc = await _db.Auctions.FirstOrDefaultAsync(a => a.ListingId == e.ListingId);
-                    if (auc != null)
-                    {
-                        await _auctionService.DeleteAuction(auc.AuctionId);
-                    }
                     e.ListingType = "sale";
                 }
             }
 
             if (req.ListingStatus != null) e.ListingStatus = req.ListingStatus;
+            if (req.CommissionPrice != null) e.CommissionPrice = (decimal)req.CommissionPrice;
 
             _repo.Update(e);
 
@@ -249,6 +246,7 @@ namespace BLL.Services
                 Description = req.Description,
                 Year = req.Year,
                 Price = req.Price,
+                CommissionPrice = req.CommissionPrice ?? 0,
                 ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "sale" : req.ListingType!.ToLower(),
                 ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "draft" : req.ListingStatus,
                 CreatedAt = DateTime.UtcNow
@@ -289,6 +287,7 @@ namespace BLL.Services
                 Description = req.Description,
                 Year = req.Year,
                 Price = req.Price,
+                CommissionPrice = req.CommissionPrice ?? 0,
                 ListingType = string.IsNullOrWhiteSpace(req.ListingType) ? "sale" : req.ListingType!.ToLower(),
                 ListingStatus = string.IsNullOrWhiteSpace(req.ListingStatus) ? "draft" : req.ListingStatus,
                 CreatedAt = DateTime.UtcNow
@@ -337,6 +336,7 @@ namespace BLL.Services
                 Description = e.Description,
                 Year = e.Year,
                 Price = e.Price,
+                CommissionPrice = e.CommissionPrice,
                 ListingType = e.ListingType,
                 ListingStatus = e.ListingStatus,
                 CreatedAt = e.CreatedAt,

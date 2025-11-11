@@ -21,7 +21,9 @@ namespace BLL.DTO.Listing
         [MaxLength(1000)] public string? Description { get; set; }
         public int? Year { get; set; }
         [Range(0, double.MaxValue)] public decimal Price { get; set; }
-        public string? ListingType { get; set; } = "buy_now";
+        [Range(0, double.MaxValue)] public decimal? CommissionPrice { get; set; }
+
+        public string? ListingType { get; set; } = "sale";
         public string? ListingStatus { get; set; } = "draft";
 
         public string? PrimaryImageUrl { get; set; }
@@ -43,7 +45,8 @@ namespace BLL.DTO.Listing
         [MaxLength(1000)] public string? Description { get; set; }
         public int? Year { get; set; }
         [Range(0, double.MaxValue)] public decimal Price { get; set; }
-        public string? ListingType { get; set; } = "buy_now";
+        [Range(0, double.MaxValue)] public decimal? CommissionPrice { get; set; }
+        public string? ListingType { get; set; } = "sale";
         public string? ListingStatus { get; set; } = "draft";
 
         public string? PrimaryImageUrl { get; set; }

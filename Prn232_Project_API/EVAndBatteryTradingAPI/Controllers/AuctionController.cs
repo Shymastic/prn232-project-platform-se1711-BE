@@ -1,5 +1,6 @@
 ﻿using BLL.DTO;
 using BLL.Interfaces;
+using BLL.Services;
 using EVAndBatteryTradingAPI.Helper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -99,7 +100,6 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 return BadRequest(new { success = false, message = ex.Message });
             }
         }
-        [Authorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetAuctionById(int id)
         {
@@ -112,6 +112,36 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                     {
                         success = false,
                         message = "Auction not found"
+                    });
+                }
+                return Ok(new
+                {
+                    success = true,
+                    message = "Auction retrieved successfully",
+                    data = auction
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
+            }
+        }
+        [HttpGet("listing/{listingId}")]
+        public async Task<IActionResult> GetAuctionByListingId(int listingId)
+        {
+            try
+            {
+                var auction = await _auctionService.GetAuctionByListingId(listingId);
+                if (auction == null)
+                {
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "No auction found for this listing"
                     });
                 }
                 return Ok(new
@@ -261,7 +291,6 @@ namespace APIEVAndBatteryTradingAPI.Controllers
                 });
             }
         }
-        [Authorize]
         [HttpGet("{auctionId}/bids")]
         public async Task<IActionResult> GetBidsByAuction(int auctionId, [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {

@@ -11,6 +11,8 @@ namespace BLL.DTO.Listing
         [MaxLength(1000)] public string? Description { get; set; }
         public int? Year { get; set; }
         [Range(0, double.MaxValue)] public decimal Price { get; set; }
+        [Range(0, double.MaxValue)] public decimal? CommissionPrice { get; set; }
+
         /// <summary>sale | auction (mặc định sale). Nếu client gửi khác, service sẽ chuẩn hoá.</summary>
         public string? ListingType { get; set; } = "sale";
         public string? ListingStatus { get; set; } = "active";
@@ -30,6 +32,7 @@ namespace BLL.DTO.Listing
         [MaxLength(1000)] public string? Description { get; set; }
         public int? Year { get; set; }
         public decimal Price { get; set; }                        // > 0 mới ghi như service đang xử lý
+        public decimal? CommissionPrice { get; set; }
         /// sale | auction
         public string? ListingType { get; set; }
         public string? ListingStatus { get; set; }

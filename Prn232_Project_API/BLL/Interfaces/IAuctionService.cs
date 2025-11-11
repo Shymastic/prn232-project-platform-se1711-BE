@@ -22,5 +22,6 @@ namespace BLL.Interfaces
         Task<PagedResult<AuctionResponse>> GetAllAuctions(int page, int pageSize);
         Task<PagedResult<AuctionResponse>> GetActiveAuctions(int page, int pageSize);
         Task<PagedResult<AuctionResponse>> GetAuctionsBySellerId(int sellerId, int page, int pageSize);
+        Task<AuctionResponse?> GetAuctionByListingId(int listingId);
     }
 }
