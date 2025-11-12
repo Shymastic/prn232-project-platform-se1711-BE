@@ -30,9 +30,9 @@ namespace BLL.Services
             if (orderId <= 0)
                 throw new ArgumentException("Invalid OrderId.");
 
-            var existingPayments = await _paymentRepository.GetPaymentsByOrderId(orderId);
+/*            var existingPayments = await _paymentRepository.GetPaymentsByOrderId(orderId);
             if (existingPayments.Count > 0)
-                throw new InvalidOperationException("Payment for this OrderId already exists.");
+                throw new InvalidOperationException("Payment for this OrderId already exists.");*/
             var order = await _orderRepository.GetOrderById(orderId);
             if(order == null)
                 throw new KeyNotFoundException("Order not found.");

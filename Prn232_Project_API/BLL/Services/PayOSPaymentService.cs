@@ -19,12 +19,14 @@ namespace BLL.Services
     {
         private readonly IPayOSPaymentRepository _paymentOSRepository;
         private readonly IPaymentRepository _paymentRepository;
+        private readonly IPaymentService _paymentService;
         private readonly PayOS _payOS;
         private readonly ILogger<PayOSPaymentService> _logger;
         private readonly IConfiguration _configuration;
         public PayOSPaymentService(
             IPayOSPaymentRepository paymentOSRepository,
             IPaymentRepository paymentRepository,
+            IPaymentService paymentService,
             PayOS payOS,
             ILogger<PayOSPaymentService> logger,
             IConfiguration configuration
@@ -32,6 +34,7 @@ namespace BLL.Services
         {
             _paymentOSRepository = paymentOSRepository;
             _paymentRepository = paymentRepository;
+            _paymentService = paymentService;
             _payOS = payOS;
             _logger = logger;
             _configuration = configuration;
@@ -73,18 +76,19 @@ namespace BLL.Services
                 {
                     throw new InvalidOperationException("Too many payments exist for this order.");
                 }
-                var existingPayments = await _paymentRepository.GetPaymentsByOrderId(orderId);
-                if (existingPayments.Count > 0)
-                {
-                    throw new InvalidOperationException("A payment for this order already exists.");
-                }
+                /*                var existingPayments = await _paymentRepository.GetPaymentsByOrderId(orderId);
+                                if (existingPayments.Count > 0)
+                                {
+                                    throw new InvalidOperationException("A payment for this order already exists.");
+                                }*/
                 if (description == null)
                 {
                     description = $"Payment for order {orderId}";
                 }
+                long numericOrderCode = ExtractNumericOrderCode(orderCode);
                 // Create PaymentData for PayOS
                 var paymentData = new PaymentData(
-                    orderCode: long.Parse(orderCode.Replace("ORD_", "").Split('_')[0]),
+                    orderCode: numericOrderCode/*long.Parse(orderCode.Replace("ORD_", "").Split("_")[2])*/,
                     amount: ((int)amount),
                     description: description,
                     items: items,
@@ -98,11 +102,13 @@ namespace BLL.Services
 
                 _logger.LogInformation("PayOS payment link created for order {OrderId} with code {OrderCode}",
                     orderId, orderCode);
+                var payment = await _paymentService.CreatePayment(orderId);
 
                 // Save PayOS payment to database
                 var payosPayment = new PayOSPayment
                 {
                     OrderCode = orderCode,
+                    PaymentId = payment.PaymentId,
                     CheckoutUrl = paymentResult.checkoutUrl,
                     Qrcode = paymentResult.qrCode,
                     CreatedAt = DateTime.UtcNow,
