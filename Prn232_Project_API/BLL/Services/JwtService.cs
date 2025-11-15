@@ -25,7 +25,7 @@ public class JwtService : IJwtService
         _expiryMinutes = int.Parse(_configuration["JwtSettings:ExpiryInMinutes"] ?? "60");
     }
 
-    public string GenerateToken(int memberId, string email, string displayName, string role = "User")
+    public string GenerateToken(int memberId, string email, string displayName, string role)
     {
         var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
         var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);

@@ -105,7 +105,7 @@ public class ListingsController : ControllerBase
     // PUT: api/listings/{id}/status
     // Body: { "status": "active", "reason": "OK" }
     [HttpPut("{id:int}/status")]
-    [Authorize(Roles = "Admin")] // nếu chưa bật role, có thể tạm dùng [Authorize] rồi check claim trong runtime
+    [Authorize] // nếu chưa bật role, có thể tạm dùng [Authorize] rồi check claim trong runtime
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateStatus([FromRoute] int id, [FromBody] UpdateListingStatusRequest req)

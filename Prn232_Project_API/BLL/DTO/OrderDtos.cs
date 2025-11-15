@@ -44,6 +44,7 @@ namespace BLL.DTO
         public string? Description { get; set; }
         public string PrimaryImageURL { get; set; } = null!;
         public decimal Price { get; set; }
+        public decimal? CommissionPrice { get; set; }
         public string? ListingType { get; set; }
     }
 }

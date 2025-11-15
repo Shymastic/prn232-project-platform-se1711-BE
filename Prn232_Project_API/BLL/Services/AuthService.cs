@@ -181,7 +181,8 @@ public class AuthService : IAuthService
             var token = _jwtService.GenerateToken(
                 member.MemberId,
                 member.Email!,
-                member.DisplayName!
+                member.DisplayName!,
+                member.Role
             );
 
             return new AuthResponse

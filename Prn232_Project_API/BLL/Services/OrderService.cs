@@ -231,7 +231,7 @@ namespace BLL.Services
             return new OrderResponse
             {
                 OrderId = order.OrderId,
-                Listing = new ListingInfoDto { ListingId = listing?.ListingId ?? order.ListingId, Title = listing?.Title, Description = listing?.Description, Price = listing?.Price ?? 0, ListingType = listing?.ListingType },
+                Listing = new ListingInfoDto { ListingId = listing?.ListingId ?? order.ListingId, Title = listing?.Title, Description = listing?.Description, Price = listing?.Price ?? 0, CommissionPrice= listing?.CommissionPrice, ListingType = listing?.ListingType },
                 Buyer = new MemberInfoDto { MemberId = buyer?.MemberId ?? order.BuyerId, DisplayName = buyer?.DisplayName, Email = buyer?.Email, Phone = buyer?.Phone },
                 Seller = new MemberInfoDto { MemberId = seller?.MemberId ?? order.SellerId, DisplayName = seller?.DisplayName, Email = seller?.Email, Phone = seller?.Phone },
                 OrderAmount = order.OrderAmount,
