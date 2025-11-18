@@ -59,7 +59,7 @@ namespace EVAndBatteryTradingAPI.Controllers
 
                 var (success, payosPayment, paymentResult, error) = await _payosPaymentService.CreatePaymentLinkAsync(
                     order.OrderId,
-                    order.OrderAmount,
+                    2000,
                     Description ?? $"Payment for order {order.OrderId}",
                     items,
                     cancelUrl,
