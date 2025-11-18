@@ -10,14 +10,20 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Net.payOS;
 using System.Text;
+using DotNetEnv; // Đảm bảo thư viện này đã được cài
+
+// 1. LOAD BIẾN MÔI TRƯỜNG (QUAN TRỌNG: PHẢI Ở DÒNG ĐẦU TIÊN)
+DotNetEnv.Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add DbContext
 builder.Services.AddDbContext<VehicleBatteryMarketDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 // Add SignalR
 builder.Services.AddSignalR();
+
 // Register Generic Repository
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
@@ -30,7 +36,7 @@ builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
 
 // Register Services
 builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IAdminService, AdminService>();  // ← Admin Service
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IFavoriteService, FavoriteService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
@@ -43,6 +49,7 @@ builder.Services.AddScoped<IBidRepository, BidRepository>();
 builder.Services.AddScoped<IBidService, BidService>();
 builder.Services.AddScoped<IPayOSPaymentRepository, PayOSPaymentRepository>();
 builder.Services.AddScoped<IPayOSPaymentService, PayOSPaymentService>();
+
 // Configure PayOS
 var payOSClientId = builder.Configuration["PayOS:ClientId"]
     ?? throw new InvalidOperationException("PayOS ClientId not configured");
@@ -60,7 +67,8 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(
             "http://localhost:3000",
             "http://localhost:5173",  // Vite default port
-            "https://yourdomain.com"
+            "https://yourdomain.com",
+            "https://vehicle-battery-api.onrender.com" // Thêm domain của Render để tránh lỗi CORS khi test
         )
         .AllowAnyMethod()
         .AllowAnyHeader()
@@ -91,12 +99,11 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.Zero
     };
 
-    // Support JWT from headers
+    // Support JWT from headers (for SignalR)
     options.Events = new JwtBearerEvents
     {
         OnMessageReceived = context =>
         {
-            // Support token from query string (useful for SignalR, etc.)
             var accessToken = context.Request.Query["access_token"];
             if (!string.IsNullOrEmpty(accessToken))
             {
@@ -142,8 +149,7 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Chỉ cần paste JWT token vào ô bên dưới (KHÔNG cần thêm 'Bearer' ở đầu)\n\n" +
-                      "Ví dụ: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        Description = "Nhập token vào ô bên dưới (Không cần chữ Bearer):\nVí dụ: eyJhbGciOiJIUzI1..."
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -179,42 +185,43 @@ builder.Services.AddHostedService<EVAndBatteryTradingAPI.Services.AuctionStatusU
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Vehicle Battery Market API V1");
-        c.RoutePrefix = "swagger"; // Swagger ở /swagger
-        c.DocumentTitle = "Vehicle Battery Market API Documentation";
-        c.DefaultModelsExpandDepth(-1); // Ẩn schemas section
-        c.DisplayRequestDuration(); // Hiển thị thời gian request
-    });
+// ==================================================================
+// CẤU HÌNH PIPELINE (MIDDLEWARE)
+// ==================================================================
 
-    // Redirect root to Swagger in Development (chỉ map 1 lần)
-    app.MapGet("/", () => Results.Redirect("/swagger"))
-        .ExcludeFromDescription();
-}
-else
+// 1. BẬT SWAGGER CHO CẢ PRODUCTION (RENDER) VÀ DEVELOPMENT
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Vehicle Battery Market API V1");
+    c.RoutePrefix = "swagger"; // Truy cập tại /swagger
+    c.DocumentTitle = "Vehicle Battery Market API Docs";
+    c.DefaultModelsExpandDepth(-1); // Ẩn schemas
+    c.DisplayRequestDuration();
+});
+
+// 2. REDIRECT TRANG CHỦ VỀ SWAGGER
+app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+
+// 3. CẤU HÌNH RIÊNG CHO DEVELOPMENT
+if (!app.Environment.IsDevelopment())
+{
+    // Chỉ chạy khi deploy thật (Production)
     app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 
-// Enable CORS - must be before Authentication/Authorization
+// Enable CORS
 app.UseCors("AllowFrontend");
 
 // Force HTTPS redirection
 app.UseHttpsRedirection();
 
-// Enable response compression
+// Enable response compression & caching
 app.UseResponseCompression();
-
-// Enable response caching
 app.UseResponseCaching();
 
-// Authentication & Authorization - order matters!
+// Authentication & Authorization
 app.UseAuthentication();
 app.UseAuthorization();
 
