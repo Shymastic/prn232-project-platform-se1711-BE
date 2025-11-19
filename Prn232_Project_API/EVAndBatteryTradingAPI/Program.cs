@@ -68,7 +68,7 @@ builder.Services.AddCors(options =>
             "http://localhost:3000",
             "http://localhost:5173",  // Vite default port
             "https://yourdomain.com",
-            "https://vehicle-battery-api.onrender.com" // Thêm domain của Render để tránh lỗi CORS khi test
+            "https://second-hand-ev-fe.vercel.app" // Thêm domain của Render để tránh lỗi CORS khi test
         )
         .AllowAnyMethod()
         .AllowAnyHeader()
